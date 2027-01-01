@@ -13,7 +13,7 @@ import type {
 } from "@tatolab/tato-app-view-sdk/studio_readings";
 import { readTatolabViewManifest } from "@tatolab/tato-app-view-sdk/studio_host";
 import { connectToTatoAppOverPort, type NodeTypeSearchAsk, type TatoAppViewConnection, type TatolabViewManifest } from "@tatolab/tato-app-view-sdk";
-import { aBlockBeginningAt, aPictureOfTheRow, anEmptyStretchFrom, logLinesOfThePart, noLatePicturesOfTheRow, theBlockFound, theTwoCompared, totalsOfThePart } from "./performance_recording_readings_test_support";
+import { aBlockBeginningAt, aPictureOfTheRow, anEmptyStretchFrom, logLinesOfThePart, noLatePicturesOfTheRow, THE_LIGHTS_ALONE, THE_ROAD_ALONE, theBlockFound, theTwoCompared, totalsOfThePart } from "./performance_recording_readings_test_support";
 import { ProjectAssetPickHeldInTheWindow } from "./project_asset_pick_held_in_the_window";
 import { WatchedStudioValue } from "./watched_studio_value";
 import type {
@@ -210,8 +210,8 @@ export function recordingHostServices() {
     watchFinishedPictures: (projectFolder, node, listener) => (listener({ kind: "not_told", because: `${node} of ${projectFolder} is not told` }), () => undefined),
     readAProjectTick: async (_projectFolder, { tick }) => (tick === 7 ? { kind: "read", read: { nodes: [] } } : { kind: "not_read", because: `no tick ${tick}` }),
     readThePastHour: async (projectFolder, { nodes }) => (nodes.length > 0 ? { kind: "read", read: { measured: { points: { ended_at_us: [], ended_at_unix_ms: [], seconds_measured: [], ticks_skipped_for_the_graphics_card: [] }, nodes: [], wires: [] }, edits: [] } } : { kind: "not_read", because: `${projectFolder} has no hour` }),
-    startAPerformanceRecordingOfTheProject: async (projectFolder, countsGraphicsWork) => {
-      if (countsGraphicsWork) return { kind: "not_changed", because: "This graphics card counts nothing." };
+    startAPerformanceRecordingOfTheProject: async (projectFolder, counts) => {
+      if (counts.counts_shader_numbers === true) return { kind: "not_changed", because: "This graphics card counts nothing." };
       return projectFolder === "/set" ? { kind: "changed" } : { kind: "not_changed", because: `Tato Studio records this window's project only, not ${projectFolder}.` };
     },
     changeAPerformanceRecording: async (recording, change) =>
@@ -225,6 +225,8 @@ export function recordingHostServices() {
     readABlockOfAPerformanceRecording: async (recording, block) => (recording === "r1" ? { kind: "read", read: aBlockBeginningAt(block.from_ns) } : { kind: "not_read", because: `no recording is named ${recording}` }),
     readTheTotalsOfAPerformanceRecording: async (recording, part) => (recording === "r1" ? { kind: "read", read: totalsOfThePart(part) } : { kind: "not_read", because: `no recording is named ${recording}` }),
     readTheLogLinesOfAPerformanceRecording: async (recording, part) => (recording === "r1" ? { kind: "read", read: logLinesOfThePart(part) } : { kind: "not_read", because: `no recording is named ${recording}` }),
+    readTheMeshesOfAPerformanceRecording: async (recording) => (recording === "r1" ? { kind: "read", read: THE_ROAD_ALONE } : { kind: "not_read", because: `no recording is named ${recording}` }),
+    readTheShaderNumbersOfAPerformanceRecording: async (recording) => (recording === "r1" ? { kind: "read", read: THE_LIGHTS_ALONE } : { kind: "not_read", because: `no recording is named ${recording}` }),
     readTheLatePicturesOfAPerformanceRecording: async (recording, row) => (recording === "r1" ? { kind: "read", read: noLatePicturesOfTheRow(row) } : { kind: "not_read", because: `no recording is named ${recording}` }),
     findABlockOfAPerformanceRecording: async (recording, search) => (recording === "r1" ? { kind: "read", read: theBlockFound(search) } : { kind: "not_read", because: `no recording is named ${recording}` }),
     compareTwoPerformanceRecordings: async (a, b) => (a === "r1" ? { kind: "read", read: theTwoCompared(a, b) } : { kind: "not_read", because: `no recording is named ${a}` }),

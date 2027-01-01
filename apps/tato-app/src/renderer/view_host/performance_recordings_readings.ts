@@ -3,7 +3,7 @@
 // the recordings changed, twice a second while one is under way, so its time, size and events
 // lost move on, and every few seconds while it cannot be listed, as before a runtime answers.
 
-import { jsonTextOf } from "@tatolab/tato-app-view-sdk/studio_readings";
+import { jsonTextOf, type WhatARecordingCounts } from "@tatolab/tato-app-view-sdk/studio_readings";
 import type { PerformanceRecordingChange, PerformanceRecordingExported, PerformanceRecordingExporting, PerformanceRecordingsReading } from "../../shared/tatolab_backend_contract";
 import { describeBackendRejection, type TatolabBackend } from "../backend/tatolab_backend";
 import type { PerformanceRecordingChanging, StopWatching } from "./studio_view_contract";
@@ -65,7 +65,7 @@ export class PerformanceRecordingsReadings {
     };
   };
 
-  readonly startARecordingOfTheOpenProject = (countsGraphicsWork: boolean): Promise<PerformanceRecordingChanging> => this.changed(this.backend.startAPerformanceRecordingOfTheOpenProject(countsGraphicsWork));
+  readonly startARecordingOfTheOpenProject = (counts: WhatARecordingCounts): Promise<PerformanceRecordingChanging> => this.changed(this.backend.startAPerformanceRecordingOfTheOpenProject(counts));
 
   readonly changeARecording = (recording: string, change: PerformanceRecordingChange): Promise<PerformanceRecordingChanging> => this.changed(this.backend.changeAPerformanceRecording(recording, change));
 

@@ -1,7 +1,7 @@
 import type { TatoAppViewConnection } from "@tatolab/tato-app-view-sdk";
 import { RefusalLine } from "@tatolab/tato-app-view-sdk/design_system/refusal_line";
 import { WaitingState } from "@tatolab/tato-app-view-sdk/design_system/waiting_state";
-import type { PerformanceRecordingPictures } from "@tatolab/tato-app-view-sdk/studio_readings";
+import type { PerformanceRecordingPictures, WhatARecordingCounts } from "@tatolab/tato-app-view-sdk/studio_readings";
 import { useEffect, useRef, useState } from "react";
 import { stretchByLane, type StretchByLane } from "./recorded_lanes";
 import { RecordingTimeline } from "./recording_timeline";
@@ -11,7 +11,7 @@ import { PIXELS_OF_THE_WHOLE_RECORDING } from "./stretch_reading";
 type SavedRecordingRead = { kind: "reading" } | { kind: "not_read"; because: string } | { kind: "read"; whole: StretchByLane; pictures: PerformanceRecordingPictures };
 
 /** A saved recording: its timeline once it is read, or why it cannot be. */
-export function SavedRecording({ connection, recording }: { connection: TatoAppViewConnection; recording: string }) {
+export function SavedRecording({ connection, recording, counts }: { connection: TatoAppViewConnection; recording: string; counts: WhatARecordingCounts }) {
   const [read, setRead] = useState<SavedRecordingRead>({ kind: "reading" });
   const picturesLastAskedOf = useRef<number | null>(null);
   const [picturesRefusal, setPicturesRefusal] = useState<string | null>(null);
@@ -43,7 +43,7 @@ export function SavedRecording({ connection, recording }: { connection: TatoAppV
   return (
     <>
       {picturesRefusal !== null && <RefusalLine layout="bar" tone="failure" lead="Its pictures weren't read:" words={picturesRefusal} data-recording-pictures-refusal="" />}
-      <RecordingTimeline connection={connection} recording={recording} whole={read.whole} pictures={read.pictures} onPicturesOf={(row) => void readThePicturesOf(row)} />
+      <RecordingTimeline connection={connection} recording={recording} counts={counts} whole={read.whole} pictures={read.pictures} onPicturesOf={(row) => void readThePicturesOf(row)} />
     </>
   );
 }

@@ -3,7 +3,7 @@
 
 import type { ComparedTimesOfRecordedBlocks, PerformanceRecordingPictures, PerformanceRecordingsCompared, SavedRecordingOnTheWire, TimesOfRecordedBlocks, WorkOfAGraphicsPass } from "@tatolab/tato-app-view-sdk/studio_readings";
 import { COUNTS_IN_ALL, COUNTS_OF_GRAPHICS_WORK, countsAnyOfThemHas, wordsOfTheCount, type CountOfGraphicsWork } from "../graphics_work";
-import { countsGraphicsWorkWords, eventsLostOf, eventsLostWords, lengthWords, rangeOfTheCardWords, recordedForMsOf } from "../performance_recording_words";
+import { countsGraphicsWorkWords, eventsLostOf, eventsLostWords, lengthWords, packageWords, rangeOfTheCardWords, recordedForMsOf } from "../performance_recording_words";
 import { isLate, timeBetweenTicks } from "../timeline/beat_ticks";
 import { countWords, durationWords } from "../timeline/recorded_words";
 import { labelOfTheKind } from "../timeline/timeline_rows";
@@ -65,12 +65,13 @@ export function theNodeThatDiffersMost(nodes: readonly ComparedNode[]): Compared
 }
 
 /** `compared` with the second recording first. */
-export function withTheSidesSwapped({ pictures, times, more_times, input_values: values }: PerformanceRecordingsCompared): PerformanceRecordingsCompared {
+export function withTheSidesSwapped({ pictures, times, more_times, input_values: values, packages_that_differ: packages }: PerformanceRecordingsCompared): PerformanceRecordingsCompared {
   return {
     pictures: { a: pictures.b, b: pictures.a },
     times: times.map((time) => ({ ...time, a: time.b, b: time.a })),
     more_times,
     input_values: values === null ? null : { that_differ: values.that_differ.map((value) => ({ ...value, a: value.b, b: value.a })), nodes_only_in_a: values.nodes_only_in_b, nodes_only_in_b: values.nodes_only_in_a, more: values.more },
+    packages_that_differ: packages === null ? null : packages.map(({ name, a, b }) => ({ name, a: b, b: a })),
   };
 }
 
@@ -189,7 +190,7 @@ function wordsOfAnInputsName(name: string): string {
 }
 
 /** What the recordings are of and were made on, those that differ apart from those that are the same. */
-export function whatDiffersBetween(recordings: OfEachSide<SavedRecordingOnTheWire>, { input_values: values }: PerformanceRecordingsCompared): { thatDiffer: StatedOfBoth[]; thatAreTheSame: StatedOfBoth[] } {
+export function whatDiffersBetween(recordings: OfEachSide<SavedRecordingOnTheWire>, { input_values: values, packages_that_differ: packages }: PerformanceRecordingsCompared): { thatDiffer: StatedOfBoth[]; thatAreTheSame: StatedOfBoth[] } {
   const statedOf = ({ project_name, comp_name, beat, runtime_version, graphics_device, ended }: SavedRecordingOnTheWire): Record<string, string | null> => ({
     Project: project_name,
     Comp: comp_name,
@@ -220,6 +221,7 @@ export function whatDiffersBetween(recordings: OfEachSide<SavedRecordingOnTheWir
       ...(values?.that_differ ?? []).map(({ node, input, a, b }): StatedOfBoth => ({ what: `${node}, ${wordsOfAnInputsName(input)}`, a: wordsOfAJsonText(a), b: wordsOfAJsonText(b) })),
       ...nodesOnlyIn(values?.nodes_only_in_a ?? [], "in the comp", "not in the comp"),
       ...nodesOnlyIn(values?.nodes_only_in_b ?? [], "not in the comp", "in the comp"),
+      ...(packages ?? []).map(({ name, a, b }): StatedOfBoth => ({ what: name, a: a == null ? "no node of it" : packageWords(a), b: b == null ? "no node of it" : packageWords(b) })),
       ...stated.filter(({ a, b }) => a !== b),
     ],
     thatAreTheSame: stated.filter(({ a, b }) => a === b),

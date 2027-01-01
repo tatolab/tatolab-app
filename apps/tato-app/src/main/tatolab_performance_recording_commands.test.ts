@@ -45,11 +45,13 @@ test("Record records the project the window holds, by the id the runtime lists i
   });
 
   const { callsMade, commands } = await commandsOverARuntimeExporting("", { compsOfTheProject: (projectFolder) => (projectFolder === STUDIO_WINDOW_UNDER_TEST.projectFolder ? [listed] : []) });
-  await commands.start_a_performance_recording_of_the_open_project({ counts_graphics_work: false }, FROM_A_STUDIO_WINDOW);
+  await commands.start_a_performance_recording_of_the_open_project({}, FROM_A_STUDIO_WINDOW);
   await commands.start_a_performance_recording_of_the_open_project({ counts_graphics_work: true }, FROM_A_STUDIO_WINDOW);
+  await commands.start_a_performance_recording_of_the_open_project({ counts_each_mesh: true, counts_shader_numbers: true }, FROM_A_STUDIO_WINDOW);
   expect(callsMade).toEqual([
     ["start_recording", { project_id: listed.project_id }],
     ["start_recording", { project_id: listed.project_id, count_graphics_work: true }],
+    ["start_recording", { project_id: listed.project_id, count_each_mesh: true, count_shader_numbers: true }],
   ]);
 });
 
@@ -113,7 +115,7 @@ test("a table comparing two recordings is written whole to the file the person c
 
 /** What the runtime answers a pass that uploaded and drew twice did, and as the window reads it: what does not apply to it is left out of the one and null in the other. */
 const TWO_DRAWS = { draws: 2, triangles: 9_000, bytes_uploaded: 4_096, triangles_refitted_for_rays: 12 };
-const TWO_DRAWS_READ = { instances: null, picture_width: null, picture_height: null, vertices: null, vertex_shader_runs: null, triangles_after_clipping: null, pixel_shader_runs: null, pixel_shader_runs_for_each_pixel: null, dispatches: null, workgroups: null, compute_shader_runs: null, rays_traced: null, triangles_built_for_rays: null, instances_placed_for_rays: null, ...TWO_DRAWS };
+const TWO_DRAWS_READ = { instances: null, picture_width: null, picture_height: null, vertices: null, vertex_shader_runs: null, triangles_after_clipping: null, pixel_shader_runs: null, pixel_shader_runs_for_each_pixel: null, dispatches: null, workgroups: null, compute_shader_runs: null, rays_traced: null, triangles_built_for_rays: null, instances_placed_for_rays: null, structure_triangles: null, structure_placings: null, structure_bytes: null, structure_boxes_around_a_point: null, structure_boxes_met_by_a_ray: null, ...TWO_DRAWS };
 
 test("two recordings are compared, a side the runtime leaves out as null", async () => {
   const callsMade: [string, unknown][] = [];
@@ -241,6 +243,25 @@ test("the late pictures of a node are read, what the runtime leaves out as null"
       ],
     },
   });
+});
+
+test("the meshes and the shaders' numbers of a recording are read whole, a mesh without a name and an average in thousandths told as they are", async () => {
+  const callsMade: [string, unknown][] = [];
+  const COUNTED = { pass: "Opaque", node: "Scene Render", node_id: "n1", counted_in_passes: 2 };
+  const DRAWN = { instances: 3, triangles: 90, triangles_after_clipping: 60, pixel_shader_runs: 7 };
+  const localApi = await FakeLocalApiServer.answeringEachControlOperation(async (method, params) => {
+    callsMade.push([method, params]);
+    return controlOperationResultResponse(method === "total_recorded_meshes" ? { meshes: [{ ...COUNTED, ...DRAWN, mesh: "/Road" }, { ...COUNTED, ...DRAWN }], more: true } : { numbers: [{ ...COUNTED, number: "lights", told: 8, average_in_thousandths: 1_500, most: 4 }], more: false });
+  });
+  cleanUps.push(() => localApi.close());
+  const commands = commandsOver({ localApiSocketPath: localApi.localApiSocketPath });
+  const { node_id: _itsId, ...read } = COUNTED;
+  expect(await commands.read_the_meshes_of_a_performance_recording({ recording: "r1" }, FROM_A_STUDIO_WINDOW)).toEqual({ ok: true, value: { meshes: [{ ...read, ...DRAWN, mesh: "/Road" }, { ...read, ...DRAWN, mesh: null }], more: true } });
+  expect(await commands.read_the_shader_numbers_of_a_performance_recording({ recording: "r1" }, FROM_A_STUDIO_WINDOW)).toEqual({ ok: true, value: { numbers: [{ ...read, number: "lights", told: 8, average: 1.5, most: 4 }], more: false } });
+  expect(callsMade).toEqual([
+    ["total_recorded_meshes", { recording_id: "r1", at_most: 1_000 }],
+    ["total_recorded_shader_numbers", { recording_id: "r1", at_most: 1_000 }],
+  ]);
 });
 
 test("a stretch, the pictures and a block of a recording are read into arrays, and one laid out another way is refused", async () => {

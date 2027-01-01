@@ -1,13 +1,14 @@
 // The mock runtime's performance recordings: six saved ones at the sizes a real comp's come to, and
 // those the window starts, which grow while they are under way and end as the runtime's do.
 
-import type { SavedRecordingOnTheWire } from "@tatolab/tato-app-view-sdk/studio_readings";
+import type { PackageOfARecording, SavedRecordingOnTheWire, WhatARecordingCounts } from "@tatolab/tato-app-view-sdk/studio_readings";
 import type { ListRecordingsToolResult, PerformanceRecordingChange } from "../src/shared/tatolab_backend_contract";
 import type { TatolabBackend } from "../src/renderer/backend/tatolab_backend";
 import type { MockPerformanceRecordingsScenario } from "./mock_performance_recordings_scenarios";
 import { mockRecordingsCompared } from "./mock_performance_recordings_compared";
 import { mockPerformanceRecordingContentsOf, type MockMarker, type MockPerformanceRecordingContents } from "./mock_performance_recording_contents";
 import { MOCK_COMMAND_LATENCY_MILLISECONDS } from "./mock_tatolab_simulation_constants";
+import { MOCK_MESHES_COUNTED, MOCK_SHADER_NUMBERS_TOLD } from "./mock_what_was_counted";
 import { sleep, type MockTatolabSimulation } from "./mock_tatolab_simulation";
 
 const MINUTE_MS = 60_000;
@@ -24,6 +25,15 @@ const DRAWN_IN_FULL = "r3";
 type MockRecording = SavedRecordingOnTheWire & { ended?: NonNullable<SavedRecordingOnTheWire["ended"]> };
 
 const MOCK_CARD = { clock_mhz: { lowest: 1_695, highest: 1_905 }, temperature_celsius: { lowest: 64, highest: 71 } };
+
+const MOCK_PACKAGES: PackageOfARecording[] = [
+  { name: "core-nodes", version: "0.68.2" },
+  { name: "tatolab-scene", version: "0.68.2", commit: "9c41e07b2f6d5a83e1c04b7d92f8a6e35b10c7d4", changed_since_its_commit: true, folder: "/home/sam/streamlib/packages/tatolab-scene" },
+];
+const MOCK_PACKAGES_BEFORE: PackageOfARecording[] = [
+  { name: "core-nodes", version: "0.68.2" },
+  { name: "tatolab-scene", version: "0.67.9" },
+];
 
 type WhyItEnded = NonNullable<SavedRecordingOnTheWire["ended"]>["because"];
 
@@ -49,10 +59,10 @@ function ended(recording: MockRecording, seconds: number, because: WhyItEnded = 
 
 function savedRecordings(nowMs: number): MockRecording[] {
   return [
-    { ...ended(mockRecordingOf("r6", "Virtual set, after the bloom change", "Virtual set", nowMs - 4 * MINUTE_MS), 10), is_kept: true, counts_graphics_work: true },
+    { ...ended(mockRecordingOf("r6", "Virtual set, after the bloom change", "Virtual set", nowMs - 4 * MINUTE_MS), 10), is_kept: true, counts_graphics_work: true, counts_each_mesh: true, counts_shader_numbers: true, packages: MOCK_PACKAGES },
     ended(mockRecordingOf("r5", "Virtual set, 15:22", "Virtual set", nowMs - 13 * MINUTE_MS), 10),
     ended(mockRecordingOf("r4", "Lobby camera, 11:40", "Lobby camera", nowMs - DAY_MS), 34, "stopped", 1_204),
-    { ...ended(mockRecordingOf("r3", "Virtual set, before the bloom change", "Virtual set", nowMs - DAY_MS - 9 * MINUTE_MS), 10), is_kept: true, counts_graphics_work: true },
+    { ...ended(mockRecordingOf("r3", "Virtual set, before the bloom change", "Virtual set", nowMs - DAY_MS - 9 * MINUTE_MS), 10), is_kept: true, counts_graphics_work: true, packages: MOCK_PACKAGES_BEFORE },
     ended(mockRecordingOf("r2", "Kaleidoscope, 18:05", "Kaleidoscope", nowMs - 3 * DAY_MS), 6, "interrupted"),
     ended(mockRecordingOf("r1", "Virtual set, 16:10", "Virtual set", nowMs - 5 * DAY_MS), 300, "reached_its_limit"),
   ];
@@ -70,6 +80,8 @@ type PerformanceRecordingCommands = Pick<
   | "readTheTotalsOfAPerformanceRecording"
   | "readTheLogLinesOfAPerformanceRecording"
   | "readTheLatePicturesOfAPerformanceRecording"
+  | "readTheMeshesOfAPerformanceRecording"
+  | "readTheShaderNumbersOfAPerformanceRecording"
   | "findABlockOfAPerformanceRecording"
   | "compareTwoPerformanceRecordings"
   | "exportATableComparingPerformanceRecordings"
@@ -84,7 +96,7 @@ export function mockPerformanceRecordingsBackendOf(simulation: MockTatolabSimula
   let recordings = scenario === "none" ? [] : savedRecordings(Date.now());
   let recordingsStarted = 0;
 
-  const start = (beganAtMs: number, countsGraphicsWork = false): void => {
+  const start = (beganAtMs: number, counts: WhatARecordingCounts = {}): void => {
     const openProject = simulation.openProjectReading;
     if (openProject.kind !== "read") throw "No project is open in this window.";
     const { folder, name: projectName } = openProject.open_project.project;
@@ -92,7 +104,7 @@ export function mockPerformanceRecordingsBackendOf(simulation: MockTatolabSimula
     recordingsStarted += 1;
     const time = new Date(beganAtMs).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
     const recording = mockRecordingOf(`started-${recordingsStarted}`, `${projectName}, ${time}`, projectName, beganAtMs);
-    recordings = [{ ...recording, project_id: projectId ?? recording.project_id, counts_graphics_work: countsGraphicsWork }, ...recordings];
+    recordings = [{ ...recording, project_id: projectId ?? recording.project_id, ...counts }, ...recordings];
   };
   if (scenario === "under_way") start(Date.now() - 7_000);
   if (scenario === "reaches_its_limit") start(Date.now() + LEFT_BEFORE_THE_LIMIT_MS - MOCK_LIMITS.longest_seconds * 1000);
@@ -134,11 +146,11 @@ export function mockPerformanceRecordingsBackendOf(simulation: MockTatolabSimula
       endThoseAtTheirLimit();
       return { recordings: recordings.map(asListedNow), limits: MOCK_LIMITS };
     },
-    startAPerformanceRecordingOfTheOpenProject: async (countsGraphicsWork) => {
+    startAPerformanceRecordingOfTheOpenProject: async (counts) => {
       await sleep(MOCK_COMMAND_LATENCY_MILLISECONDS);
       refuseUnlessTheRuntimeRecords();
       if (scenario === "disk_nearly_full") throw "nothing is recorded: the disk holding /home/sam/.tatolab/recordings has 640 MB free, and recordings leave 1 GB free; delete some recordings or change the limit";
-      start(Date.now(), countsGraphicsWork);
+      start(Date.now(), counts);
       for (const listener of listeners) listener();
     },
     changeAPerformanceRecording: async (recording: string, changing: PerformanceRecordingChange) => {
@@ -189,6 +201,20 @@ export function mockPerformanceRecordingsBackendOf(simulation: MockTatolabSimula
       await sleep(MOCK_COMMAND_LATENCY_MILLISECONDS);
       refuseUnlessTheRuntimeRecords();
       return contentsOf(recording).latePicturesOf(row);
+    },
+    readTheMeshesOfAPerformanceRecording: async (id) => {
+      await sleep(MOCK_COMMAND_LATENCY_MILLISECONDS);
+      refuseUnlessTheRuntimeRecords();
+      contentsOf(id);
+      if (recordings.find((recording) => recording.recording_id === id)?.counts_each_mesh !== true) throw `the recording \`${id}\` counted no mesh by itself`;
+      return MOCK_MESHES_COUNTED;
+    },
+    readTheShaderNumbersOfAPerformanceRecording: async (id) => {
+      await sleep(MOCK_COMMAND_LATENCY_MILLISECONDS);
+      refuseUnlessTheRuntimeRecords();
+      contentsOf(id);
+      if (recordings.find((recording) => recording.recording_id === id)?.counts_shader_numbers !== true) throw `the recording \`${id}\` counted no number a shader tells`;
+      return MOCK_SHADER_NUMBERS_TOLD;
     },
     findABlockOfAPerformanceRecording: async (recording, search) => {
       await sleep(MOCK_COMMAND_LATENCY_MILLISECONDS);

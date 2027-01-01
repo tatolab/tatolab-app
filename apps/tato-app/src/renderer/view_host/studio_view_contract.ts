@@ -23,6 +23,9 @@ import type {
   FoundInAPerformanceRecording,
   PerformanceRecordingLatePictures,
   PerformanceRecordingLogLines,
+  PerformanceRecordingMeshes,
+  PerformanceRecordingShaderNumbers,
+  WhatARecordingCounts,
   PerformanceRecordingPart,
   FinishedPicturesReading,
   LivePerformanceReading,
@@ -194,7 +197,7 @@ export interface StudioViewHostServices {
   /** What some nodes and wires of the project in `projectFolder` did over the past hour, and the edits made in it. */
   readThePastHour(projectFolder: string, asked: PastHourAsked): Promise<ProjectPastHourReading>;
   /** Start recording the performance of the window's project, when `projectFolder` names it; refused for any other folder, or in the runtime's own words. */
-  startAPerformanceRecordingOfTheProject(projectFolder: string, countsGraphicsWork: boolean): Promise<PerformanceRecordingChanging>;
+  startAPerformanceRecordingOfTheProject(projectFolder: string, counts: WhatARecordingCounts): Promise<PerformanceRecordingChanging>;
   /** Stop, rename, keep or delete the performance recording `recording`, by its id; refused in the runtime's own words. */
   changeAPerformanceRecording(recording: string, change: PerformanceRecordingChange): Promise<PerformanceRecordingChanging>;
   /** Copy the performance recording `recording`, by its id, to a file the person chooses, the save dialog opened on `suggestedName`. */
@@ -211,6 +214,10 @@ export interface StudioViewHostServices {
   readTheLogLinesOfAPerformanceRecording(recording: string, part: PerformanceRecordingPart): Promise<PerformanceRecordingReading<PerformanceRecordingLogLines>>;
   /** The pictures the node of `row` in the performance recording `recording`, by its id, finished later after the one before than usual, the longest gap first, and what ran in each gap; the node that finishes last for `null`. */
   readTheLatePicturesOfAPerformanceRecording(recording: string, row: number | null): Promise<PerformanceRecordingReading<PerformanceRecordingLatePictures>>;
+  /** The meshes of the performance recording `recording`, by its id, that counted each, over all of it; refused as a stretch is. */
+  readTheMeshesOfAPerformanceRecording(recording: string): Promise<PerformanceRecordingReading<PerformanceRecordingMeshes>>;
+  /** The numbers the shaders of the performance recording `recording`, by its id, told, over all of it; refused as a stretch is. */
+  readTheShaderNumbersOfAPerformanceRecording(recording: string): Promise<PerformanceRecordingReading<PerformanceRecordingShaderNumbers>>;
   /** The block `search` asks for of those of the performance recording `recording`, by its id, whose name holds its words, and how many there are. */
   findABlockOfAPerformanceRecording(recording: string, search: PerformanceRecordingSearch): Promise<PerformanceRecordingReading<FoundInAPerformanceRecording>>;
   /** The performance recordings `a` and `b` beside each other, by their ids. */

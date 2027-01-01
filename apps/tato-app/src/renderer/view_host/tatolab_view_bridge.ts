@@ -482,7 +482,7 @@ export class TatolabViewBridge {
         return colorSpacesReading.kind === "listed" ? { kind: "color_spaces_listed", listing: colorSpacesReading.listing } : { kind: "refused", because: colorSpacesReading.because };
       }
       case "start_a_performance_recording_of_the_project": {
-        const starting = await this.hostServices.startAPerformanceRecordingOfTheProject(ask.project_folder, ask.counts_graphics_work ?? false);
+        const starting = await this.hostServices.startAPerformanceRecordingOfTheProject(ask.project_folder, { counts_graphics_work: ask.counts_graphics_work, counts_each_mesh: ask.counts_each_mesh, counts_shader_numbers: ask.counts_shader_numbers });
         return starting.kind === "changed" ? { kind: "done" } : { kind: "refused", because: starting.because };
       }
       case "change_a_performance_recording": {
@@ -526,6 +526,14 @@ export class TatolabViewBridge {
       case "read_the_late_pictures_of_a_performance_recording": {
         const reading = await this.hostServices.readTheLatePicturesOfAPerformanceRecording(ask.recording, ask.row);
         return reading.kind === "read" ? { kind: "performance_recording_late_pictures_read", late_pictures: reading.read } : { kind: "refused", because: reading.because };
+      }
+      case "read_the_meshes_of_a_performance_recording": {
+        const reading = await this.hostServices.readTheMeshesOfAPerformanceRecording(ask.recording);
+        return reading.kind === "read" ? { kind: "performance_recording_meshes_read", meshes: reading.read } : { kind: "refused", because: reading.because };
+      }
+      case "read_the_shader_numbers_of_a_performance_recording": {
+        const reading = await this.hostServices.readTheShaderNumbersOfAPerformanceRecording(ask.recording);
+        return reading.kind === "read" ? { kind: "performance_recording_shader_numbers_read", shader_numbers: reading.read } : { kind: "refused", because: reading.because };
       }
       case "find_a_block_of_a_performance_recording": {
         const reading = await this.hostServices.findABlockOfAPerformanceRecording(ask.recording, ask.search);

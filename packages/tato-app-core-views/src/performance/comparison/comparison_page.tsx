@@ -367,6 +367,7 @@ export function ComparisonPage({ recordings, compared, pictures }: { recordings:
         <SectionHeading>What differs</SectionHeading>
         {thatDiffer.length === 0 ? <p className="text-2xs text-fg-3">{compared.input_values === null ? "Nothing else recorded of them." : "Nothing recorded of them."}</p> : <StatedOfBothTable stated={thatDiffer} />}
         {compared.input_values === null && <p className="text-2xs text-fg-3">Input values are not compared: one of the recordings kept none.</p>}
+        {compared.packages_that_differ === null && <p className="text-2xs text-fg-3">Installed packages are not compared: one of the recordings does not say which it was made with.</p>}
         {compared.input_values?.more === true && <p className="text-2xs text-fg-3">More input values differ than are shown.</p>}
       </section>
       {thatAreTheSame.length > 0 && (

@@ -22,6 +22,11 @@ export const COUNTED_NOTHING: WorkOfAGraphicsPass = {
   triangles_built_for_rays: null,
   triangles_refitted_for_rays: null,
   instances_placed_for_rays: null,
+  structure_triangles: null,
+  structure_placings: null,
+  structure_bytes: null,
+  structure_boxes_around_a_point: null,
+  structure_boxes_met_by_a_ray: null,
 };
 
 interface PassThatDraws {
