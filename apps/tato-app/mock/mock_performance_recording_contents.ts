@@ -21,7 +21,7 @@ import {
   type RowOfARecording,
   type WorkOfAGraphicsPass,
 } from "@tatolab/tato-app-view-sdk/studio_readings";
-import { COUNTED_NOTHING, mockGraphicsWorkOf } from "./mock_graphics_work";
+import { COUNTED_NOTHING, mockGraphicsWorkInAll, mockGraphicsWorkOf } from "./mock_graphics_work";
 
 const MILLISECOND = 1_000_000;
 const SECOND = 1_000 * MILLISECOND;
@@ -296,7 +296,7 @@ function totalsOfThePart(recording: MockRecordingMadeUp, part: PerformanceRecord
         median_lasted_ns: sorted[Math.floor((sorted.length - 1) / 2)] ?? 0,
         longest_lasted_ns: sorted.at(-1) ?? 0,
         median_graphics_work: work,
-        bytes_uploaded_in_all: work === null || work.bytes_uploaded === null ? null : work.bytes_uploaded * times.length,
+        graphics_work_in_all: work === null ? null : mockGraphicsWorkInAll(work, times.length),
       };
     }),
     more: false,

@@ -4,7 +4,6 @@ import type { ComparedTimesOfRecordedBlocks, PerformanceRecordingPictures, Perfo
 import { useCallback, useRef, useState, type ReactNode } from "react";
 import { lengthWords, recordedForMsOf, whenItBeganWords } from "../performance_recording_words";
 import { timeBetweenTicks } from "../timeline/beat_ticks";
-import { MEDIAN_OF_THE_TICKS_WITH_ANY } from "../graphics_work";
 import { useCanvasMeasured, useCanvasPainting, type CanvasToPaint } from "../canvas_painting";
 import { paintTheGapsBetweenPictures, tallestGapDrawn } from "../timeline/overview_painting";
 import { countWords, durationWords } from "../timeline/recorded_words";
@@ -73,7 +72,7 @@ function RecordingCompared({ side, recording, nowMs, children }: { side: Side; r
           {recording.name}
         </h3>
         <span className="ml-auto shrink-0 text-2xs text-fg-3 tabular-nums">
-          {whenItBeganWords(Number(recording.began_at_unix_ms), nowMs)}, {lengthWords(recordedForMsOf(recording) ?? 0)}
+          {whenItBeganWords(Number(recording.began_at_unix_ms), nowMs, "to_the_second")}, {lengthWords(recordedForMsOf(recording) ?? 0)}
         </span>
       </div>
       {children}
@@ -253,7 +252,7 @@ function GraphicsWorkTable({ node, recordings }: { node: ComparedNode; recording
   };
   return (
     <section className="flex flex-col gap-1">
-      <h4 className="text-2xs font-medium text-fg">What the graphics card did for {nameOfTheNode(node)}, the {MEDIAN_OF_THE_TICKS_WITH_ANY}</h4>
+      <h4 className="text-2xs font-medium text-fg">What the graphics card did for {nameOfTheNode(node)}: the median tick, its passes of one name together, and in all over the whole recording</h4>
       <div className="gap-6 @2xl/comparison:columns-2">
         {passes.map(({ time, place, counts }) => (
           <table key={place} className="mb-3 w-full table-fixed break-inside-avoid border-collapse text-2xs" data-compared-graphics-work={time.name}>
@@ -264,15 +263,15 @@ function GraphicsWorkTable({ node, recordings }: { node: ComparedNode; recording
             </thead>
             <tbody>
               {counts.map((compared) => {
-                const { heading, explanation, words } = compared.count;
+                const { heading, explanation, words, differenceWords: wordsOfADifference = words } = compared.count;
                 return (
                 <tr key={heading} className="border-t border-line text-fg-2">
-                  <th scope="row" title={`${explanation}, all passes of this name on a tick together`} className="truncate py-1 pl-1.5 text-left font-normal text-fg">
+                  <th scope="row" title={explanation} className="truncate py-1 pl-1.5 text-left font-normal text-fg">
                     {heading}
                   </th>
                   <td className={FIGURE_CELL}>{statedOfTheSide(time, compared, "a")}</td>
                   <td className={FIGURE_CELL}>{statedOfTheSide(time, compared, "b")}</td>
-                  <td className={cn(FIGURE_CELL, "pr-1.5 text-fg")}>{differenceInWords(compared.sides.difference, words)}</td>
+                  <td className={cn(FIGURE_CELL, "pr-1.5 text-fg")}>{differenceInWords(compared.sides.difference, wordsOfADifference)}</td>
                 </tr>
                 );
               })}

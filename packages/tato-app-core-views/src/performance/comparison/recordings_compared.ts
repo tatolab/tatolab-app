@@ -2,7 +2,7 @@
 // steps and passes, what differs between the two, and all of it as a table for a spreadsheet.
 
 import type { ComparedTimesOfRecordedBlocks, PerformanceRecordingPictures, PerformanceRecordingsCompared, SavedRecordingOnTheWire, TimesOfRecordedBlocks, WorkOfAGraphicsPass } from "@tatolab/tato-app-view-sdk/studio_readings";
-import { countsAnyOfThemHas, MEDIAN_OF_THE_TICKS_WITH_ANY, wordsOfTheCount, type CountOfGraphicsWork } from "../graphics_work";
+import { COUNTS_IN_ALL, COUNTS_OF_GRAPHICS_WORK, countsAnyOfThemHas, wordsOfTheCount, type CountOfGraphicsWork } from "../graphics_work";
 import { countsGraphicsWorkWords, eventsLostOf, eventsLostWords, lengthWords, rangeOfTheCardWords, recordedForMsOf } from "../performance_recording_words";
 import { isLate, timeBetweenTicks } from "../timeline/beat_ticks";
 import { countWords, durationWords } from "../timeline/recorded_words";
@@ -151,12 +151,18 @@ export interface ComparedCountOfGraphicsWork {
   count: CountOfGraphicsWork;
   sides: FigureOfEachSide;
   stated: OfEachSide<string | null>;
+  /** Whether it is the median of each tick, rather than of the whole recording. */
+  isOfEachTick: boolean;
 }
 
-/** What the graphics card did in the blocks of `time` in each recording, the counts either has. */
+/** What the graphics card did in the blocks of `time` in each recording, the counts either has: on a tick, then, for what a pass may do now and then, in all. */
 export function comparedGraphicsWorkOf({ a, b }: ComparedTimesOfRecordedBlocks): ComparedCountOfGraphicsWork[] {
-  const works: OfEachSide<WorkOfAGraphicsPass | null> = { a: a?.median_graphics_work ?? null, b: b?.median_graphics_work ?? null };
-  return countsAnyOfThemHas([works.a, works.b]).map((count) => ({ count, sides: figureOfEachSide(works, count.figure), stated: { a: wordsOfTheCount(count, works.a), b: wordsOfTheCount(count, works.b) } }));
+  const comparedIn = (works: OfEachSide<WorkOfAGraphicsPass | null>, counts: readonly CountOfGraphicsWork[], isOfEachTick: boolean) =>
+    countsAnyOfThemHas([works.a, works.b], counts).map((count): ComparedCountOfGraphicsWork => ({ count, sides: figureOfEachSide(works, count.figure), stated: { a: wordsOfTheCount(count, works.a), b: wordsOfTheCount(count, works.b) }, isOfEachTick }));
+  return [
+    ...comparedIn({ a: a?.median_graphics_work ?? null, b: b?.median_graphics_work ?? null }, COUNTS_OF_GRAPHICS_WORK, true),
+    ...comparedIn({ a: a?.graphics_work_in_all ?? null, b: b?.graphics_work_in_all ?? null }, COUNTS_IN_ALL, false),
+  ];
 }
 
 /** Something stated of both recordings, and what it is in each; `null` where a recording does not say. */
@@ -255,7 +261,7 @@ export function tableOfEverythingCompared(recordings: OfEachSide<SavedRecordingO
       return [
         lineOf(whose, "Count", false, figureOfEachSide<TimesOfRecordedBlocks>(time, (side) => side.block_count)),
         ...COMPARED_FIGURES.map(({ figure, label }) => lineOf(whose, label, true, figureOfEachSide<TimesOfRecordedBlocks>(time, (side) => side[figure]))),
-        ...comparedGraphicsWorkOf(time).map(({ count, sides }): Line => [...whose, `${count.heading}, ${MEDIAN_OF_THE_TICKS_WITH_ANY}`, count.unit, sides.a, sides.b, sides.difference]),
+        ...comparedGraphicsWorkOf(time).map(({ count, sides, isOfEachTick }): Line => [...whose, isOfEachTick ? `${count.heading}, median of each tick` : count.heading, count.unit, sides.a, sides.b, sides.difference]),
       ];
     }),
     ...whatDiffersBetween(recordings, compared).thatDiffer.map(({ what, a, b }): Line => [what, "", "", "Differs", "", "", a, b, null]),

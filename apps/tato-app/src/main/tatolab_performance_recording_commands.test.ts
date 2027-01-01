@@ -113,7 +113,7 @@ test("a table comparing two recordings is written whole to the file the person c
 
 /** What the runtime answers a pass that uploaded and drew twice did, and as the window reads it: what does not apply to it is left out of the one and null in the other. */
 const TWO_DRAWS = { draws: 2, triangles: 9_000, bytes_uploaded: 4_096, triangles_refitted_for_rays: 12 };
-const TWO_DRAWS_READ = { instances: null, picture_width: null, picture_height: null, vertices: null, triangles_after_clipping: null, pixel_shader_runs: null, dispatches: null, workgroups: null, compute_shader_runs: null, rays_traced: null, triangles_built_for_rays: null, instances_placed_for_rays: null, ...TWO_DRAWS };
+const TWO_DRAWS_READ = { instances: null, picture_width: null, picture_height: null, vertices: null, triangles_after_clipping: null, pixel_shader_runs: null, pixel_shader_runs_for_each_pixel: null, dispatches: null, workgroups: null, compute_shader_runs: null, rays_traced: null, triangles_built_for_rays: null, instances_placed_for_rays: null, ...TWO_DRAWS };
 
 test("two recordings are compared, a side the runtime leaves out as null", async () => {
   const callsMade: [string, unknown][] = [];
@@ -126,7 +126,7 @@ test("two recordings are compared, a side the runtime leaves out as null", async
       a: listed,
       b: { ...listed, recording_id: "r2" },
       pictures: { a: pictures },
-      times: [{ name: "Scene Render", kind: "node", node: "Scene Render", a: times, b: times, median_lasted_ns_difference: 0, ninety_ninth_lasted_ns_difference: 0 }, { name: "Bloom", kind: "graphics_passes", inside_of: 0, b: { ...times, median_graphics_work: TWO_DRAWS } }],
+      times: [{ name: "Scene Render", kind: "node", node: "Scene Render", a: times, b: times, median_lasted_ns_difference: 0, ninety_ninth_lasted_ns_difference: 0 }, { name: "Bloom", kind: "graphics_passes", inside_of: 0, b: { ...times, median_graphics_work: TWO_DRAWS, median_pixel_shader_runs_for_each_million_pixels: 965, graphics_work_in_all: TWO_DRAWS } }],
       more_times: false,
       input_values: { that_differ: [{ node: "Scene Render", input: "draw_scale", b: "0.67" }], nodes_only_in_a: [], nodes_only_in_b: ["Bloom"], more: false },
     });
@@ -139,8 +139,8 @@ test("two recordings are compared, a side the runtime leaves out as null", async
     value: {
       pictures: { a: pictures, b: null },
       times: [
-        { name: "Scene Render", kind: "node", node: "Scene Render", inside_of: null, a: { ...times, median_graphics_work: null }, b: { ...times, median_graphics_work: null } },
-        { name: "Bloom", kind: "graphics_passes", node: null, inside_of: 0, a: null, b: { ...times, median_graphics_work: TWO_DRAWS_READ } },
+        { name: "Scene Render", kind: "node", node: "Scene Render", inside_of: null, a: { ...times, median_graphics_work: null, graphics_work_in_all: null }, b: { ...times, median_graphics_work: null, graphics_work_in_all: null } },
+        { name: "Bloom", kind: "graphics_passes", node: null, inside_of: 0, a: null, b: { ...times, median_graphics_work: { ...TWO_DRAWS_READ, pixel_shader_runs_for_each_pixel: 0.000965 }, graphics_work_in_all: TWO_DRAWS_READ } },
       ],
       more_times: false,
       input_values: { that_differ: [{ node: "Scene Render", input: "draw_scale", a: null, b: "0.67" }], nodes_only_in_a: [], nodes_only_in_b: ["Bloom"], more: false },
@@ -200,7 +200,7 @@ test("the totals and the log lines of a part of a recording are read, what the r
   const callsMade: [string, unknown][] = [];
   const localApi = await FakeLocalApiServer.answeringEachControlOperation(async (method, params) => {
     callsMade.push([method, params]);
-    if (method === "total_recorded_blocks") return controlOperationResultResponse({ totals: [RUNS_TOTALED, { ...RUNS_TOTALED, node: "Scene Render", inside_of: 0, median_graphics_work: TWO_DRAWS, bytes_uploaded_in_all: 8_192 }], more: true });
+    if (method === "total_recorded_blocks") return controlOperationResultResponse({ totals: [RUNS_TOTALED, { ...RUNS_TOTALED, node: "Scene Render", inside_of: 0, median_graphics_work: TWO_DRAWS, graphics_work_in_all: { ...TWO_DRAWS, bytes_uploaded: 8_192 }, bytes_uploaded_in_all: 8_192 }], more: true });
     return controlOperationResultResponse({ log_lines: [{ written_after_ns: 12, level: "warn", words: "late", row: 4 }, { written_after_ns: 13, words: "back on time", node: "Scene Render", row: 5 }], more: false });
   });
   cleanUps.push(() => localApi.close());
@@ -208,7 +208,7 @@ test("the totals and the log lines of a part of a recording are read, what the r
   const asked = { recording: "r1", part: { from_ns: 10, to_ns: 50 } };
   const totals = await commands.read_the_totals_of_a_performance_recording(asked, FROM_A_STUDIO_WINDOW);
   expect(callsMade.at(-1)).toEqual(["total_recorded_blocks", { recording_id: "r1", from_ns: 10, to_ns: 50, at_most: 1_000 }]);
-  expect(totals).toEqual({ ok: true, value: { totals: [{ ...RUNS_TOTALED, node: null, inside_of: null, median_graphics_work: null, bytes_uploaded_in_all: null }, { ...RUNS_TOTALED, node: "Scene Render", inside_of: 0, median_graphics_work: TWO_DRAWS_READ, bytes_uploaded_in_all: 8_192 }], more: true } });
+  expect(totals).toEqual({ ok: true, value: { totals: [{ ...RUNS_TOTALED, node: null, inside_of: null, median_graphics_work: null, graphics_work_in_all: null }, { ...RUNS_TOTALED, node: "Scene Render", inside_of: 0, median_graphics_work: TWO_DRAWS_READ, graphics_work_in_all: { ...TWO_DRAWS_READ, bytes_uploaded: 8_192 } }], more: true } });
   const lines = await commands.read_the_log_lines_of_a_performance_recording(asked, FROM_A_STUDIO_WINDOW);
   expect(callsMade.at(-1)).toEqual(["list_recorded_log_lines", { recording_id: "r1", from_ns: 10, to_ns: 50, at_most: 1_000 }]);
   expect(lines).toEqual({ ok: true, value: { log_lines: [{ written_after_ns: 12, level: "warn", words: "late", node: null, row: 4 }, { written_after_ns: 13, level: null, words: "back on time", node: "Scene Render", row: 5 }], more: false } });

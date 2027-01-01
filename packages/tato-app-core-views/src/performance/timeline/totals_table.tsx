@@ -1,10 +1,9 @@
 import { cn } from "cn";
 import { SegmentedChoiceControl } from "@tatolab/tato-app-view-sdk/design_system/segmented_choice_control";
-import type { PerformanceRecordingTotals, TotalOfRecordedBlocks } from "@tatolab/tato-app-view-sdk/studio_readings";
+import type { PerformanceRecordingTotals, TotalOfRecordedBlocks, WorkOfAGraphicsPass } from "@tatolab/tato-app-view-sdk/studio_readings";
 import { ArrowDown } from "lucide-react";
 import { memo, useMemo, useState } from "react";
-import { byteLengthInWords } from "../../shared/byte_length_words";
-import { countsAnyOfThemHas, wordsOfTheCount } from "../graphics_work";
+import { COUNTS_IN_ALL, COUNTS_OF_GRAPHICS_WORK, countsAnyOfThemHas, wordsOfTheCount, type CountOfGraphicsWork } from "../graphics_work";
 import { countWords, durationWords } from "./recorded_words";
 import { labelOfTheKind } from "./timeline_rows";
 
@@ -30,22 +29,22 @@ const TIME_COLUMNS: readonly FiguresColumn[] = [
   columnOf("Longest", "The time the longest took", (total) => total.longest_lasted_ns, durationWords),
 ];
 
-const UPLOADED_IN_ALL_COLUMN: FiguresColumn = {
-  heading: "Uploaded in all",
-  explanation: "How much they copied from the processor's memory into the card's own in all",
-  figure: (total) => total.bytes_uploaded_in_all,
-  words: ({ bytes_uploaded_in_all: bytes }) => (bytes === null ? "" : byteLengthInWords(bytes)),
-};
-
-/** The columns of what the graphics card did in `totals`: the median of each count any of them has, then what they uploaded in all. */
-function graphicsWorkColumnsOf(totals: readonly TotalOfRecordedBlocks[]): FiguresColumn[] {
-  const counts = countsAnyOfThemHas(totals.map((total) => total.median_graphics_work)).map((count): FiguresColumn => ({
+/** A column for each of `counts` any of `totals` has in the work `workOf` answers of it. */
+function columnsOfTheWork(totals: readonly TotalOfRecordedBlocks[], counts: readonly CountOfGraphicsWork[], workOf: (total: TotalOfRecordedBlocks) => WorkOfAGraphicsPass | null): FiguresColumn[] {
+  return countsAnyOfThemHas(totals.map(workOf), counts).map((count) => ({
     heading: count.heading,
-    explanation: `${count.explanation}: the median of those that had any`,
-    figure: ({ median_graphics_work: work }) => (work === null ? null : count.figure(work)),
-    words: ({ median_graphics_work: work }) => wordsOfTheCount(count, work) ?? "",
+    explanation: count.explanation,
+    figure: (total) => {
+      const work = workOf(total);
+      return work === null ? null : count.figure(work);
+    },
+    words: (total) => wordsOfTheCount(count, workOf(total)) ?? "",
   }));
-  return totals.some((total) => total.bytes_uploaded_in_all !== null) ? [...counts, UPLOADED_IN_ALL_COLUMN] : counts;
+}
+
+/** The columns of what the graphics card did in `totals`: the median of each count any of them has, then what those a pass may do now and then come to in all. */
+function graphicsWorkColumnsOf(totals: readonly TotalOfRecordedBlocks[]): FiguresColumn[] {
+  return [...columnsOfTheWork(totals, COUNTS_OF_GRAPHICS_WORK, (total) => total.median_graphics_work), ...columnsOfTheWork(totals, COUNTS_IN_ALL, (total) => total.graphics_work_in_all)];
 }
 
 /** Whether the totals show how long each took, or what the graphics card did in it. */
@@ -73,7 +72,7 @@ export const TotalsTable = memo(function TotalsTable({ totals: { totals, more },
     const figureOf = (total: TotalOfRecordedBlocks) => sortedBy.figure(total) ?? -1;
     return totals
       .map((total, place) => ({ total, place }))
-      .filter(({ total }) => !isGraphicsWorkShown || total.median_graphics_work !== null || total.bytes_uploaded_in_all !== null)
+      .filter(({ total }) => !isGraphicsWorkShown || total.median_graphics_work !== null)
       .sort((one, other) => figureOf(other.total) - figureOf(one.total));
   }, [totals, sortedBy, isGraphicsWorkShown]);
   if (totals.length === 0) return <p className="px-3 py-2.5 text-2xs text-fg-3">Nothing ran.</p>;
@@ -82,10 +81,10 @@ export const TotalsTable = memo(function TotalsTable({ totals: { totals, more },
       {graphicsWorkColumns.length > 0 && (
         <div className="sticky left-0 flex w-fit items-center gap-2 px-3 py-1.5">
           <SegmentedChoiceControl label="What the totals show" choices={WHAT_TOTALS_SHOW} chosen={shown} onChosen={onShown} dataAttributeOfEachSegment="data-recording-totals-of" />
-          {isGraphicsWorkShown && sortedBy === TOTAL_COLUMN && <span className="text-2xs text-fg-3">Longest first</span>}
+          {isGraphicsWorkShown && <span className="text-2xs text-fg-3">The median of one pass{sortedBy === TOTAL_COLUMN && ", the longest in all first"}</span>}
         </div>
       )}
-      <table className="w-full table-fixed border-collapse text-2xs" style={isGraphicsWorkShown ? { minWidth: `${25 + columns.length * 6.5}rem` } : undefined} data-recording-totals="">
+      <table className="w-full table-fixed border-collapse text-2xs" style={isGraphicsWorkShown ? { minWidth: `${25 + columns.length * 7.5}rem` } : undefined} data-recording-totals="">
         <thead className="sticky top-0 z-1 bg-studio-area-header text-fg-3">
           <tr>
             <th scope="col" className="sticky left-0 bg-studio-area-header py-1 pl-3 text-left font-normal">
@@ -100,7 +99,7 @@ export const TotalsTable = memo(function TotalsTable({ totals: { totals, more },
             {columns.map((column) => {
               const isSortedBy = column === sortedBy;
               return (
-                <th key={column.heading} scope="col" aria-sort={isSortedBy ? "descending" : undefined} className={cn("py-1 text-right font-normal last:pr-3", isGraphicsWorkShown ? "w-26" : "w-16 last:w-19")}>
+                <th key={column.heading} scope="col" aria-sort={isSortedBy ? "descending" : undefined} className={cn("py-1 text-right font-normal last:pr-3", isGraphicsWorkShown ? "w-30" : "w-16 last:w-19")}>
                   <button type="button" title={column.explanation} onClick={() => setHeadingSortedBy(column.heading)} className={cn("inline-flex items-center gap-0.5 rounded-sm outline-none hover:text-fg focus-visible:ring-1 focus-visible:ring-ring", isSortedBy && "text-fg")}>
                     {isSortedBy && <ArrowDown className="size-3" strokeWidth={1.75} aria-hidden />}
                     {column.heading}

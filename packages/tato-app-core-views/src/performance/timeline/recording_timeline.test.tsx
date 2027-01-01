@@ -276,7 +276,7 @@ test("the totals of a recording that counts have what the graphics card did in e
   const made = totalsMadeUp();
   const totals = made.totals.flatMap((total): TotalOfRecordedBlocks[] =>
     total.name === "Bloom"
-      ? [{ ...total, median_graphics_work: COMPUTING_MADE_UP, bytes_uploaded_in_all: 15_000_000 }, { ...total, name: "Opaque", inside_of: null, lasted_ns_in_all: 1, median_graphics_work: drawingMadeUp(9_000) }]
+      ? [{ ...total, median_graphics_work: COMPUTING_MADE_UP, graphics_work_in_all: { ...COMPUTING_MADE_UP, bytes_uploaded: 15_000_000 } }, { ...total, name: "Opaque", inside_of: null, lasted_ns_in_all: 1, median_graphics_work: drawingMadeUp(9_000) }]
       : [{ ...total, inside_of: null }],
   );
   await opened(null, null, 1, { ...made, totals });
@@ -293,9 +293,9 @@ test("the totals of a recording that counts have what the graphics card did in e
   expect(cellsUnder("Runs per pixel")).toEqual(["", "2.00"]);
   expect(cellsUnder("Workgroups")).toEqual(["32,400", ""]);
   expect(cellsUnder("Uploaded in all")).toEqual(["15 MB", ""]);
-  expect(screen.getByText("Longest first")).toBeTruthy();
+  expect(screen.getByText("The median of one pass, the longest in all first")).toBeTruthy();
   fireEvent.click(screen.getByRole("button", { name: "Triangles" }));
-  expect(screen.queryByText("Longest first")).toBeNull();
+  expect(screen.queryByText("The median of one pass, the longest in all first")).toBeNull();
   expect(passesShown()).toEqual(["Opaque", "Bloom"]);
   await chooseTheTab("Logs");
   await chooseTheTab("Totals");

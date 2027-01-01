@@ -12,6 +12,7 @@ export const COUNTED_NOTHING: WorkOfAGraphicsPass = {
   triangles: null,
   triangles_after_clipping: null,
   pixel_shader_runs: null,
+  pixel_shader_runs_for_each_pixel: null,
   dispatches: null,
   workgroups: null,
   compute_shader_runs: null,
@@ -63,6 +64,7 @@ export function mockGraphicsWorkOf(name: string, drawScale: number): WorkOfAGrap
       triangles,
       triangles_after_clipping: Math.round(triangles * shareInThePicture),
       pixel_shader_runs: Math.round(itsWidth * itsHeight * runsForEachPixel),
+      pixel_shader_runs_for_each_pixel: runsForEachPixel,
       bytes_uploaded: bytesUploaded ?? null,
     };
   }
@@ -70,4 +72,9 @@ export function mockGraphicsWorkOf(name: string, drawScale: number): WorkOfAGrap
   if (timesOverThePicture === undefined) return null;
   const workgroups = Math.ceil((width * height * timesOverThePicture) / 64);
   return { ...COUNTED_NOTHING, dispatches: name === "Bloom" ? 6 : 1, workgroups, compute_shader_runs: workgroups * 64, rays_traced: name === "Reflections" ? workgroups * 48 : null };
+}
+
+/** What `times` passes that each did `work` uploaded in all, which is all the mock's passes do now and then. */
+export function mockGraphicsWorkInAll({ bytes_uploaded: bytes }: WorkOfAGraphicsPass, times: number): WorkOfAGraphicsPass {
+  return { ...COUNTED_NOTHING, bytes_uploaded: bytes === null ? null : bytes * times };
 }
