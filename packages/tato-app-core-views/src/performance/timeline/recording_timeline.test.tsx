@@ -3,6 +3,7 @@ import type { TatoAppViewConnection } from "@tatolab/tato-app-view-sdk";
 import type { PerformanceRecordingBlockAsked, PerformanceRecordingPart, PerformanceRecordingSearch, PerformanceRecordingStretchAsked, SavedRecordingOnTheWire, TotalOfARecordedMesh, TotalOfRecordedBlocks, WorkOfAGraphicsPass } from "@tatolab/tato-app-view-sdk/studio_readings";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { ShaderNumbersTable } from "./counted_tables";
 import { blockMadeUp, COMPUTING_MADE_UP, drawingMadeUp, foundInTheOneMadeUp, LASTED_NS, latePicturesMadeUp, logLinesMadeUp, MS, picturesMadeUp, recordingMadeUp, totalsMadeUp } from "./recording_made_up_test_support";
 import { SavedRecording } from "./saved_recording";
 import { PIXELS_OF_THE_WHOLE_RECORDING } from "./stretch_reading";
@@ -564,4 +565,9 @@ test("what a recording was made on lists its packages, and one that does not say
   await opened(null, null, 1, totalsMadeUp(), null, { packages: [] });
   await chooseTheTab("Made on");
   expect(madeOn()).toContain("No node came from an installed package.");
+});
+
+test("a recording that asked for its shaders' numbers and has none says to record again", async () => {
+  render(<ShaderNumbersTable numbers={{ numbers: [], more: false }} />);
+  expect(document.body.textContent).toBe("No shader told a number. The first recording that counts them has shaders built for it as the project runs, which can take a minute or more: record again.");
 });

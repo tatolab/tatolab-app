@@ -127,6 +127,6 @@ export const MeshesTable = memo(function MeshesTable({ meshes: { meshes, more } 
 
 /** What the pixel shader of each pass told of each of its numbers, by node, pass and name. */
 export const ShaderNumbersTable = memo(function ShaderNumbersTable({ numbers: { numbers, more } }: { numbers: PerformanceRecordingShaderNumbers }) {
-  if (numbers.length === 0) return <p className="px-3 py-2.5 text-2xs text-fg-3">No shader told a number.</p>;
+  if (numbers.length === 0) return <p className="px-3 py-2.5 text-2xs text-fg-3">No shader told a number. The first recording that counts them has shaders built for it as the project runs, which can take a minute or more: record again.</p>;
   return <CountsTable rows={numbers} whatOf={({ number, pass, node }) => ({ name: number, pass, node })} columns={COLUMNS_OF_SHADER_NUMBERS} nameHeading="Number" more={more} moreWords={`The first ${countWords(numbers.length)} are shown.`} />;
 });
