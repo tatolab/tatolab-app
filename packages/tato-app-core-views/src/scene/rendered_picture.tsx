@@ -12,7 +12,7 @@ export function RenderedPicture({ connection, comp, renderer }: { connection: Ta
       ref={canvasRef}
       role="img"
       aria-label={`What ${nodeTitle(renderer.name, renderer.type)}'s camera sees`}
-      className={hasAPicture ? "pointer-events-auto max-h-60 max-w-[min(30%,20rem)] shrink-0 rounded-md border border-line shadow-md" : "hidden"}
+      className={hasAPicture ? "port-preview-surface pointer-events-auto max-h-60 max-w-[min(30%,20rem)] shrink-0 rounded-md border border-line shadow-md" : "hidden"}
       onPointerDown={(event) => event.stopPropagation()}
       data-scene-rendered-picture=""
     />
