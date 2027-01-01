@@ -81,13 +81,14 @@ export function InputThatLearnsAControl({ address, pinType, inputWords, action =
   if (learnable.length === 0) return children;
   const isOfTheRow = (target: ExternalControlTarget): boolean => (action === null ? isATargetOnTheInput(target, address) : target.kind === "action" && target.action === action);
   return (
+    // The row takes no focus back, so the key pressed next is learned rather than typed into its field.
     <RightClickMenu label={`${inputWords} controls`} returnsFocusToTheRowOnClosing={false} choices={<ControlChoicesOfTheRow controls={controls} learnable={learnable} isOfTheRow={isOfTheRow} />}>
       {children}
     </RightClickMenu>
   );
 }
 
-/** The bar across the top of a view while it waits for a person to move a control, with a way out that takes the focus, so a key pressed types into no field, and why the latest learn or change did nothing. */
+/** The bar across the top of a view while it waits for a person to move a control, with a way out, and why the latest learn or change did nothing. */
 export function LearningBar({ controls }: { controls: ExternalControlsOfTheProject | null }) {
   const isLearning = controls !== null && controls.learning !== null;
   const stopLearning = controls?.stopLearning;
@@ -109,7 +110,7 @@ export function LearningBar({ controls }: { controls: ExternalControlsOfTheProje
             <span className="min-w-0 flex-1">
               Press a key, turn a knob, press a pad, or send an OSC message or an event for {learning.words}.
             </span>
-            <ActionButton appearance="quiet" size="small" hasFocusOnOpen onPressed={controls.stopLearning} data-stop-learning="">
+            <ActionButton appearance="quiet" size="small" onPressed={controls.stopLearning} data-stop-learning="">
               Cancel
             </ActionButton>
           </div>

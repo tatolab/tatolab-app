@@ -133,7 +133,7 @@ test("with no controller and OSC off, a key is learned from the menu, and Escape
   const jumpKey = { kind: "key", code: "Space", shift: true } as const;
   await perform.rightClickTheInput();
   await perform.press("[data-learn-a-control]");
-  expect(document.activeElement?.matches("[data-stop-learning]")).toBe(true);
+  expect(document.activeElement).toBe(document.body);
   await perform.moveTheControl({ kind: "learned", learned: { control: jumpKey, acted_as_a_button: true } });
   expect(perform.changes).toEqual([{ kind: "set_binding", binding: { control: jumpKey, target: { kind: "input", node: "g1", input: "value" }, behavior: "toggle" } }]);
 

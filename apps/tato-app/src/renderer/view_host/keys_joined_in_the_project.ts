@@ -4,7 +4,7 @@
 
 import { transactionsHolding } from "@tatolab/tato-app-view-sdk/studio_readings";
 import type { KeyOfAKeyboard, LearnExternalControlToolResult, OpenProjectReading } from "../../shared/tatolab_backend_contract";
-import { describeBackendRejection, type TatolabBackend } from "../backend/tatolab_backend";
+import type { TatolabBackend } from "../backend/tatolab_backend";
 import type { KeysSentToTheProjectServices } from "./keys_sent_to_the_project";
 
 /** The keys that leave a learn, or step to its Cancel, rather than being learned. */
@@ -52,7 +52,8 @@ export class KeysJoinedInTheProject implements KeysSentToTheProjectServices {
     const before = this.reportsOnTheirWay.get(key.code) ?? Promise.resolve();
     const report = before
       .then(() => this.backend.reportAKeyToTheOpenProject(key, position))
-      .catch((rejection: unknown) => console.warn(`The project did not hear the key ${key.code}: ${describeBackendRejection(rejection)}`))
+      // A key refused, as while the project loads, moves nothing, which the person sees by itself.
+      .catch(() => undefined)
       .finally(() => {
         if (this.reportsOnTheirWay.get(key.code) === report) this.reportsOnTheirWay.delete(key.code);
       });

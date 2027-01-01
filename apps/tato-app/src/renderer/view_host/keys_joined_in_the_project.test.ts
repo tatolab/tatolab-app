@@ -48,7 +48,6 @@ test("every key but Escape and Tab is heard while a control is learned, and no l
 });
 
 test("a key's release waits for its press to be taken, refused or not, while another key's goes at once", async () => {
-  const warned = vi.spyOn(console, "warn").mockReturnValue();
   const { keys, reports } = await keysOfAnOpenProject();
   keys.send(W, 1);
   keys.send(W, 0);
@@ -56,5 +55,4 @@ test("a key's release waits for its press to be taken, refused or not, while ano
   await vi.waitFor(() => expect(reports.map(({ key, position }) => [key.code, position])).toEqual([["KeyW", 1], ["KeyA", 1]]));
   reports[0]?.refuse();
   await vi.waitFor(() => expect(reports.at(-1)).toMatchObject({ key: W, position: 0 }));
-  expect(warned).toHaveBeenCalledOnce();
 });
