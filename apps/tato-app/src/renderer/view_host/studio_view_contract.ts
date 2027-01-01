@@ -21,6 +21,7 @@ import type {
   PerformanceRecordingBlock,
   PerformanceRecordingBlockAsked,
   FoundInAPerformanceRecording,
+  PerformanceRecordingLatePictures,
   PerformanceRecordingLogLines,
   PerformanceRecordingPart,
   FinishedPicturesReading,
@@ -208,6 +209,8 @@ export interface StudioViewHostServices {
   readTheTotalsOfAPerformanceRecording(recording: string, part: PerformanceRecordingPart): Promise<PerformanceRecordingReading<PerformanceRecordingTotals>>;
   /** The lines of the project's log written on the part `part` of the performance recording `recording`, by its id. */
   readTheLogLinesOfAPerformanceRecording(recording: string, part: PerformanceRecordingPart): Promise<PerformanceRecordingReading<PerformanceRecordingLogLines>>;
+  /** The pictures the node of `row` in the performance recording `recording`, by its id, finished later after the one before than usual, the longest gap first, and what ran in each gap; the node that finishes last for `null`. */
+  readTheLatePicturesOfAPerformanceRecording(recording: string, row: number | null): Promise<PerformanceRecordingReading<PerformanceRecordingLatePictures>>;
   /** The block `search` asks for of those of the performance recording `recording`, by its id, whose name holds its words, and how many there are. */
   findABlockOfAPerformanceRecording(recording: string, search: PerformanceRecordingSearch): Promise<PerformanceRecordingReading<FoundInAPerformanceRecording>>;
   /** The performance recordings `a` and `b` beside each other, by their ids. */

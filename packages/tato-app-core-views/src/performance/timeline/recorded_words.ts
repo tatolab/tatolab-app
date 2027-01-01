@@ -1,6 +1,6 @@
 // What a timeline says of what is on it, in words: a block's facts, and how long and when.
 
-import { MARK_OF_A_BLOCK_THAT_RAISED, MARK_OF_A_BLOCK_WHOSE_PROCESS_DIED, MARK_OF_A_POINT } from "@tatolab/tato-app-view-sdk/studio_readings";
+import { MARK_OF_A_BLOCK_THAT_RAISED, MARK_OF_A_BLOCK_WHOSE_PROCESS_DIED, MARK_OF_A_POINT, type WhatARecordedTickCountsOnTheWire } from "@tatolab/tato-app-view-sdk/studio_readings";
 import type { WhatIsDrawn } from "./recorded_lanes";
 import type { BlocksRow } from "./timeline_rows";
 
@@ -29,6 +29,9 @@ export function momentWords(ns: number, stretchNs: number): string {
 export function countWords(count: number): string {
   return wholeNumber.format(count);
 }
+
+/** What a tick read by itself is called, by what it counts. */
+export const TICK_LABELS: Record<WhatARecordedTickCountsOnTheWire, string> = { beat: "Tick", step: "Step", interval: "Its own tick", other: "Tick" };
 
 /** What `tick` is a tick of, by the number a block states it with. */
 const WHAT_TICKS_ARE_OF: Record<number, string> = { 1: "tick", 2: "step", 3: "its own tick" };

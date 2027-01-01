@@ -27,6 +27,7 @@ import type {
   PerformanceRecordingBlock,
   PerformanceRecordingBlockAsked,
   FoundInAPerformanceRecording,
+  PerformanceRecordingLatePictures,
   PerformanceRecordingLogLines,
   PerformanceRecordingPart,
   PerformanceRecordingSearch,
@@ -149,6 +150,8 @@ export interface TatolabBackend {
   readTheTotalsOfAPerformanceRecording(recording: string, part: PerformanceRecordingPart): Promise<PerformanceRecordingTotals>;
   /** The lines of the project's log written on the part `part` of the performance recording `recording`, by its id; rejects in the runtime's own words. */
   readTheLogLinesOfAPerformanceRecording(recording: string, part: PerformanceRecordingPart): Promise<PerformanceRecordingLogLines>;
+  /** The pictures the node of `row` in the performance recording `recording`, by its id, finished later after the one before than usual, the longest gap first, and what ran in each gap; the node that finishes last for `null`. */
+  readTheLatePicturesOfAPerformanceRecording(recording: string, row: number | null): Promise<PerformanceRecordingLatePictures>;
   /** The block `search` asks for of those of the performance recording `recording`, by its id, whose name holds its words, and how many there are; rejects in the runtime's own words. */
   findABlockOfAPerformanceRecording(recording: string, search: PerformanceRecordingSearch): Promise<FoundInAPerformanceRecording>;
   /** The performance recordings `a` and `b` beside each other, by their ids; rejects in the runtime's own words. */

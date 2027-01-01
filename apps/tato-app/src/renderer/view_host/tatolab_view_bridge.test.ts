@@ -2,7 +2,7 @@ import type { NodeUiElementsReading } from "@tatolab/tato-app-view-sdk/node_ui_h
 import type { NodeTypeSearchAsk } from "@tatolab/tato-app-view-sdk";
 import type { FinishedPicturesReading } from "@tatolab/tato-app-view-sdk/studio_readings";
 import { afterEach, describe, expect, it } from "vitest";
-import { aBlockBeginningAt, aPictureOfTheRow, anEmptyStretchFrom, logLinesOfThePart, theBlockFound, theTwoCompared, totalsOfThePart } from "./performance_recording_readings_test_support";
+import { aBlockBeginningAt, aPictureOfTheRow, anEmptyStretchFrom, logLinesOfThePart, noLatePicturesOfTheRow, theBlockFound, theTwoCompared, totalsOfThePart } from "./performance_recording_readings_test_support";
 import type { JsonValue, ProjectTransactionsReading, ProjectAssetsReading, StudioViewsReading } from "./studio_view_contract";
 import {
   DJ_DECK_MANIFEST,
@@ -258,6 +258,8 @@ describe("a view's connection to Studio, through the one bridge every view is se
     expect(await connection.readTheTotalsOfAPerformanceRecording("r9", part)).toEqual({ kind: "not_read", because: "no recording is named r9" });
     expect(await connection.readTheLogLinesOfAPerformanceRecording("r1", part)).toEqual({ kind: "read", read: logLinesOfThePart(part) });
     expect(await connection.readTheLogLinesOfAPerformanceRecording("r9", part)).toEqual({ kind: "not_read", because: "no recording is named r9" });
+    expect(await connection.readTheLatePicturesOfAPerformanceRecording("r1", 3)).toEqual({ kind: "read", read: noLatePicturesOfTheRow(3) });
+    expect(await connection.readTheLatePicturesOfAPerformanceRecording("r9", null)).toEqual({ kind: "not_read", because: "no recording is named r9" });
     const search = { words: "render", number: null, from_ns: 40 };
     expect(await connection.findABlockOfAPerformanceRecording("r1", search)).toEqual({ kind: "read", read: theBlockFound(search) });
     expect(await connection.findABlockOfAPerformanceRecording("r9", search)).toEqual({ kind: "not_read", because: "no recording is named r9" });

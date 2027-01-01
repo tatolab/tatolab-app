@@ -107,6 +107,7 @@ export const viewAskSchema = schemaOfThePublicType<ViewAsk>()(
     Schema.Struct({ kind: Schema.Literal("read_a_block_of_a_performance_recording"), recording: Schema.String, block: performanceRecordingBlockAskedSchema }),
     Schema.Struct({ kind: Schema.Literal("read_the_totals_of_a_performance_recording"), recording: Schema.String, part: performanceRecordingPartSchema }),
     Schema.Struct({ kind: Schema.Literal("read_the_log_lines_of_a_performance_recording"), recording: Schema.String, part: performanceRecordingPartSchema }),
+    Schema.Struct({ kind: Schema.Literal("read_the_late_pictures_of_a_performance_recording"), recording: Schema.String, row: performanceRecordingRowSchema }),
     Schema.Struct({ kind: Schema.Literal("find_a_block_of_a_performance_recording"), recording: Schema.String, search: performanceRecordingSearchSchema }),
     Schema.Struct({ kind: Schema.Literal("compare_two_performance_recordings"), a: Schema.String, b: Schema.String }),
     Schema.Struct({ kind: Schema.Literal("read_a_project_tick"), project_folder: Schema.String, tick: projectTickAskedSchema }),

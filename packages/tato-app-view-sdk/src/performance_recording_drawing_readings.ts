@@ -281,6 +281,53 @@ export type PerformanceRecordingLogLines = {
   more: boolean;
 };
 
+/** What ran in the gap before a late picture, taken together by name: a node's runs, or one of its passes, waits for the graphics card, shader compiles or steps outside of its runs. */
+export type RanBeforeALatePicture = {
+  /** Its name: the node's own for its runs. */
+  name: string;
+  kind: KindOfARecordedRow;
+  /** The node it is of; `null` for none. */
+  node: string | null;
+  block_count: number;
+  /** The part of their time inside of the gap. */
+  lasted_ns_in_all: number;
+};
+
+/** A picture that came late after the one before, and for how much of the gap between them each thing was under way. They run at the same time, so they can add up to more than the gap. */
+export type LatePictureOfARecording = {
+  finished_after_ns: number;
+  /** How long after the one before. */
+  gap_ns: number;
+  /** The tick it is of and what that counts; `null` for a picture on none. */
+  tick: { index: number; counts: WhatARecordedTickCountsOnTheWire } | null;
+  /** At least one node was running. */
+  nodes_ran_for_ns: number;
+  /** The processor time of the runs that ended in the gap, each whole; `null` where the recording does not say. */
+  processor_time_of_the_runs_that_ended_ns: number | null;
+  /** The graphics card was running the project's passes. */
+  graphics_card_ran_passes_for_ns: number;
+  /** A thread was waiting for the graphics card. */
+  waited_on_the_graphics_card_for_ns: number;
+  /** A shader was being compiled. */
+  shaders_compiled_for_ns: number;
+  /** What ran the longest, the longest first. */
+  ran_the_longest: RanBeforeALatePicture[];
+};
+
+/** The late pictures of one node in a performance recording, as the runtime's `list_late_pictures` answers them. */
+export type PerformanceRecordingLatePictures = {
+  /** `null` when no node finished a picture. */
+  node: string | null;
+  picture_count: number;
+  median_gap_ns: number;
+  /** The gap a picture is late past. */
+  late_after_ns: number;
+  /** How many were late, those the runtime left out of `late_pictures` among them. */
+  late_picture_count: number;
+  /** The longest gap first. */
+  late_pictures: LatePictureOfARecording[];
+};
+
 /** Which block of a performance recording a view searches for: of those whose name holds `words`, the one `number` says by when they began, the first being 1, or, for `null`, the first that began at `from_ns` or later, else the first of all. */
 export type PerformanceRecordingSearch = { words: string; number: number | null; from_ns: number };
 

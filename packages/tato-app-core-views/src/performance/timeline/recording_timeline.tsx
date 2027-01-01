@@ -333,6 +333,13 @@ export function RecordingTimeline({
       }),
     [chooseOnTheRow],
   );
+  const showTheGap = useCallback(
+    (gap: StretchInView) => {
+      setStretch(gap);
+      setInView(zoomedTo(gap.from_ns, gap.to_ns, lastedNs));
+    },
+    [lastedNs],
+  );
   const blockRead = useBlockRead(connection, recording, chosen?.asked ?? null, (asked, { name, began_after_ns, lasted_ns }) =>
     setChosen((now) => (now?.asked === asked ? chosenByItself({ row: asked.row, depth: asked.depth, name, began_after_ns, lasted_ns }) : now)),
   );
@@ -532,6 +539,7 @@ export function RecordingTimeline({
         connection={connection}
         recording={recording}
         lastedNs={lastedNs}
+        picturesOfRow={pictures.row}
         stretch={stretch}
         tab={panelTab}
         blockPanel={
@@ -553,6 +561,7 @@ export function RecordingTimeline({
         onTabChosen={setPanelTab}
         onWholeRecordingChosen={() => setStretch(null)}
         onLogLineChosen={chooseALogLine}
+        onGapChosen={showTheGap}
       />
       {pointedAt !== null && (
         <div

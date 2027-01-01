@@ -37,6 +37,7 @@ import type {
   PerformanceRecordingBlock,
   PerformanceRecordingBlockAsked,
   FoundInAPerformanceRecording,
+  PerformanceRecordingLatePictures,
   PerformanceRecordingLogLines,
   PerformanceRecordingPart,
   PerformanceRecordingSearch,
@@ -247,6 +248,8 @@ export interface TatoAppViewConnection {
   readTheTotalsOfAPerformanceRecording(recording: string, part: PerformanceRecordingPart): Promise<PerformanceRecordingReading<PerformanceRecordingTotals>>;
   /** The lines of the project's log written on the part `part` of the performance recording `recording`, by its id; refused as a stretch is. */
   readTheLogLinesOfAPerformanceRecording(recording: string, part: PerformanceRecordingPart): Promise<PerformanceRecordingReading<PerformanceRecordingLogLines>>;
+  /** The pictures the node of `row` in the performance recording `recording`, by its id, finished later after the one before than usual, the longest gap first, and what ran in each gap; the node that finishes last for `null`; refused as a stretch is. */
+  readTheLatePicturesOfAPerformanceRecording(recording: string, row: number | null): Promise<PerformanceRecordingReading<PerformanceRecordingLatePictures>>;
   /** The block `search` asks for of those of the performance recording `recording`, by its id, whose name holds its words, and how many there are. */
   findABlockOfAPerformanceRecording(recording: string, search: PerformanceRecordingSearch): Promise<PerformanceRecordingReading<FoundInAPerformanceRecording>>;
   /** The performance recordings `a` and `b` beside each other, by their ids: their pictures, how long each node's runs, steps and passes took in both, and the input values that differed as they began; refused as a stretch is. */
@@ -535,6 +538,11 @@ export function connectToTatoAppOverPort(port: MessagePort): Promise<TatoAppView
       readTheLogLinesOfAPerformanceRecording: (recording, part) =>
         ask({ kind: "read_the_log_lines_of_a_performance_recording", recording, part }).then((answer): PerformanceRecordingReading<PerformanceRecordingLogLines> => {
           if (answer.kind === "performance_recording_log_lines_read") return { kind: "read", read: answer.log_lines };
+          return { kind: "not_read", because: answer.kind === "refused" ? answer.because : `Tato Studio answered with ${answer.kind}.` };
+        }),
+      readTheLatePicturesOfAPerformanceRecording: (recording, row) =>
+        ask({ kind: "read_the_late_pictures_of_a_performance_recording", recording, row }).then((answer): PerformanceRecordingReading<PerformanceRecordingLatePictures> => {
+          if (answer.kind === "performance_recording_late_pictures_read") return { kind: "read", read: answer.late_pictures };
           return { kind: "not_read", because: answer.kind === "refused" ? answer.because : `Tato Studio answered with ${answer.kind}.` };
         }),
       findABlockOfAPerformanceRecording: (recording, search) =>

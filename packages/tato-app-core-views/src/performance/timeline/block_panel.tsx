@@ -1,16 +1,15 @@
 import { KeyValueRows, type KeyValueRow } from "@tatolab/tato-app-view-sdk/design_system/key_value_rows";
 import { RefusalLine } from "@tatolab/tato-app-view-sdk/design_system/refusal_line";
-import type { BlockAtTheOtherEndOfMessages, PerformanceRecordingBlock, PerformanceRecordingBlockAsked, RanAtTheSameTime, WhatARecordedTickCountsOnTheWire } from "@tatolab/tato-app-view-sdk/studio_readings";
+import type { BlockAtTheOtherEndOfMessages, PerformanceRecordingBlock, PerformanceRecordingBlockAsked, RanAtTheSameTime } from "@tatolab/tato-app-view-sdk/studio_readings";
 import { useCallback, useRef, type KeyboardEvent, type ReactNode } from "react";
 import { COUNTS_OF_GRAPHICS_WORK, wordsOfTheCount, type CountOfGraphicsWork } from "../graphics_work";
 import { blockReadFor, type BlockRead } from "./block_reading";
 import { useCanvasMeasured, useCanvasPainting, type CanvasToPaint } from "../canvas_painting";
 import { longestOfItsName, paintEveryOfItsName, placeOfTheSpikeAt } from "./every_tick_painting";
 import type { StretchByLane } from "./recorded_lanes";
-import { countWords, durationWords, momentWords } from "./recorded_words";
+import { countWords, durationWords, momentWords, TICK_LABELS } from "./recorded_words";
 import { nodeOfTheRow } from "./timeline_rows";
 
-const TICK_LABELS: Record<WhatARecordedTickCountsOnTheWire, string> = { beat: "Tick", step: "Step", interval: "Its own tick", other: "Tick" };
 
 /** A block of a recording by where it is, however finely the timeline is drawn. */
 export interface BlockOfTheRecording {

@@ -3,7 +3,7 @@ import type { TatoAppViewConnection } from "@tatolab/tato-app-view-sdk";
 import type { PerformanceRecordingBlockAsked, PerformanceRecordingPart, PerformanceRecordingSearch, PerformanceRecordingStretchAsked, TotalOfRecordedBlocks, WorkOfAGraphicsPass } from "@tatolab/tato-app-view-sdk/studio_readings";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
-import { blockMadeUp, COMPUTING_MADE_UP, drawingMadeUp, foundInTheOneMadeUp, LASTED_NS, logLinesMadeUp, MS, picturesMadeUp, recordingMadeUp, totalsMadeUp } from "./recording_made_up_test_support";
+import { blockMadeUp, COMPUTING_MADE_UP, drawingMadeUp, foundInTheOneMadeUp, LASTED_NS, latePicturesMadeUp, logLinesMadeUp, MS, picturesMadeUp, recordingMadeUp, totalsMadeUp } from "./recording_made_up_test_support";
 import { SavedRecording } from "./saved_recording";
 import { PIXELS_OF_THE_WHOLE_RECORDING } from "./stretch_reading";
 
@@ -36,6 +36,7 @@ async function opened(refusalOfAStretch: string | null = null, refusalOfABlock: 
   const picturesOf: (number | null)[] = [];
   const partsTotaled: PerformanceRecordingPart[] = [];
   const partsWhoseLogWasRead: PerformanceRecordingPart[] = [];
+  const latePicturesOf: (number | null)[] = [];
   const searches: PerformanceRecordingSearch[] = [];
   const answers: Record<string, unknown> = {
     readAStretchOfAPerformanceRecording: async (_recording: string, stretch: PerformanceRecordingStretchAsked) => {
@@ -47,11 +48,12 @@ async function opened(refusalOfAStretch: string | null = null, refusalOfABlock: 
     readABlockOfAPerformanceRecording: async (_recording: string, block: PerformanceRecordingBlockAsked) => (blocksAsked.push(block), refusalOfABlock === null ? { kind: "read", read: { ...blockMadeUp(block), graphics_work: workOfTheBlock } } : { kind: "not_read", because: refusalOfABlock }),
     readTheTotalsOfAPerformanceRecording: async (_recording: string, part: PerformanceRecordingPart) => (partsTotaled.push(part), { kind: "read", read: totals }),
     readTheLogLinesOfAPerformanceRecording: async (_recording: string, part: PerformanceRecordingPart) => (partsWhoseLogWasRead.push(part), { kind: "read", read: logLinesMadeUp() }),
+    readTheLatePicturesOfAPerformanceRecording: async (_recording: string, row: number | null) => (latePicturesOf.push(row), { kind: "read", read: latePicturesMadeUp() }),
     findABlockOfAPerformanceRecording: async (_recording: string, search: PerformanceRecordingSearch) => (searches.push(search), search.words === "refuse" || search.number === 11 ? { kind: "not_read", because: "the recording was deleted" } : { kind: "read", read: foundInTheOneMadeUp(search) }),
   };
   const connection: TatoAppViewConnection = new Proxy(Object.create(null), { get: (_target, property) => Reflect.get(answers, property) });
   await act(async () => render(<SavedRecording connection={connection} recording="r1" />));
-  return { stretches, picturesOf, blocksAsked, partsTotaled, partsWhoseLogWasRead, searches };
+  return { stretches, picturesOf, blocksAsked, partsTotaled, partsWhoseLogWasRead, latePicturesOf, searches };
 }
 
 const press = (key: string) => act(async () => fireEvent.keyDown(screen.getByRole("application", { name: "Timeline" }), { key }));
@@ -340,6 +342,32 @@ test("choosing a log line moves the timeline to it and opens its group", async (
   fireEvent.keyDown(line, { key: "ArrowUp" });
   expect(document.activeElement?.textContent).toBe("Before the cue");
   expect(line.tabIndex).toBe(-1);
+});
+
+test("the late pictures say what counts as late, and choosing one shows its gap on the timeline and what ran the longest in it", async () => {
+  const { latePicturesOf, partsTotaled } = await opened();
+  await chooseTheTab("Late pictures");
+  expect(latePicturesOf).toEqual([1]);
+  expect(document.querySelector("[data-recording-what-is-late]")?.textContent).toBe("3 of the 9 pictures of Scene Render in the whole recording finished more than 15 ms after the one before. The median is 10 ms.");
+  const cells = () => [...document.querySelectorAll("[data-recording-late-picture]")].map((row) => [...row.querySelectorAll("td")].map((cell) => cell.textContent));
+  expect(cells()).toEqual([
+    ["Tick 504", "0.0460 s", "20 ms", "8 ms", "7 ms", "12 ms", "3 ms", "0 ns"],
+    ["On no tick", "0.0960 s", "16 ms", "8 ms", "", "12 ms", "3 ms", "0 ns"],
+  ]);
+  expect(screen.getByText("The 2 with the longest gaps are shown.")).toBeTruthy();
+  expect(screen.queryByRole("list", { name: "Ran the longest in this gap" })).toBeNull();
+  const late = screen.getByRole("button", { name: "Tick 504" });
+  await act(async () => fireEvent.click(late));
+  expect([...screen.getByRole("list", { name: "Ran the longest in this gap" }).children].map((ran) => ran.textContent)).toEqual(["12 msBloom Scene Render, graphics passes, 2 times", "8 msScene Render runs"]);
+  expect(late.getAttribute("aria-current")).toBe("true");
+  expect(document.querySelector("[data-recording-stretch-chosen]")?.textContent).toBe("20 ms from 0.0260 s");
+  expect(document.querySelector("[data-recording-shown]")?.textContent).toBe("33.3 ms from 0.0193 s");
+  fireEvent.keyDown(late, { key: "ArrowDown" });
+  expect(document.activeElement?.textContent).toBe("On no tick");
+  await chooseTheTab("Totals");
+  expect(partsTotaled).toEqual([{ from_ns: 26 * MS, to_ns: 46 * MS }]);
+  await chooseTheTab("Late pictures");
+  expect(latePicturesOf).toEqual([1]);
 });
 
 const find = async (words: string) => {

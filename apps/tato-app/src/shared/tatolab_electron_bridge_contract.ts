@@ -15,6 +15,7 @@ import type {
   PerformanceRecordingBlock,
   PerformanceRecordingBlockAsked,
   FoundInAPerformanceRecording,
+  PerformanceRecordingLatePictures,
   PerformanceRecordingLogLines,
   PerformanceRecordingPart,
   PerformanceRecordingSearch,
@@ -117,6 +118,7 @@ export const TATOLAB_COMMAND_NAMES = [
   "read_a_block_of_a_performance_recording",
   "read_the_totals_of_a_performance_recording",
   "read_the_log_lines_of_a_performance_recording",
+  "read_the_late_pictures_of_a_performance_recording",
   "find_a_block_of_a_performance_recording",
   "compare_two_performance_recordings",
   "export_a_table_comparing_performance_recordings",
@@ -530,6 +532,8 @@ export type TatolabCommandSignatures = EveryCommandHasASignature<{
   read_the_totals_of_a_performance_recording: { commandArguments: { recording: string; part: PerformanceRecordingPart }; answer: PerformanceRecordingTotals };
   /** `recording` a recording's id; the lines of the project's log written on a part of it, the runtime's `list_recorded_log_lines` answer, refused in the runtime's own words. */
   read_the_log_lines_of_a_performance_recording: { commandArguments: { recording: string; part: PerformanceRecordingPart }; answer: PerformanceRecordingLogLines };
+  /** The pictures the node of a row in a performance recording, by its id, finished later after the one before than usual, and what ran in each gap. */
+  read_the_late_pictures_of_a_performance_recording: { commandArguments: { recording: string; row: number | null }; answer: PerformanceRecordingLatePictures };
   /** `recording` a recording's id; one block of it by its name, the runtime's `find_recorded_block` answer, refused in the runtime's own words. */
   find_a_block_of_a_performance_recording: { commandArguments: { recording: string; search: PerformanceRecordingSearch }; answer: FoundInAPerformanceRecording };
   /** `a` and `b` recordings' ids; the two beside each other, the runtime's `compare_recordings` answer, refused in the runtime's own words. */
