@@ -214,6 +214,44 @@ test("an_image_frame_reaches_every_window_and_is_released_once_the_last_lets_go"
   expect(channelReader?.releasedHeldFrameIds).toEqual([3]);
 });
 
+test("a_window_that_lets_go_of_no_frame_holds_four_of_the_nodes_frames_while_another_window_on_the_port_is_handed_every_one", async () => {
+  const { runtimePortViewers, channelReaders, writeAndSettle } = runtimePortViewersHarness();
+  const blockedWindow = new FakeWindowShowingPortViewers();
+  const quickWindow = new FakeWindowShowingPortViewers();
+  await runtimePortViewers.openAPortViewer(CAMERA_VIDEO, blockedWindow);
+  await runtimePortViewers.openAPortViewer(CAMERA_VIDEO, quickWindow);
+  for (let heldFrameId = 1; heldFrameId <= 20; heldFrameId += 1) {
+    channelReaders[0]?.messagesToRead.push(imageMessage({ ...DMA_BUF_FRAME, heldFrameId }));
+    await writeAndSettle();
+    quickWindow.imageFramesReceived.at(-1)?.letGo();
+  }
+  expect(quickWindow.imageFramesReceived).toHaveLength(20);
+  expect(blockedWindow.imageFramesReceived).toHaveLength(3);
+  expect(channelReaders[0]?.releasedHeldFrameIds).toEqual([...Array(16).keys()].map((index) => index + 4));
+});
+
+test.each(["its port viewer closes", "its project loads again", "the app quits"])("a_frame_waiting_for_its_window_is_never_handed_over_once_%s", async (whatHappens) => {
+  const { runtimePortViewers, channelReaders, writeAndSettle } = runtimePortViewersHarness();
+  const blockedWindow = new FakeWindowShowingPortViewers();
+  await runtimePortViewers.openAPortViewer(CAMERA_VIDEO, blockedWindow);
+  for (let heldFrameId = 1; heldFrameId <= 4; heldFrameId += 1) {
+    channelReaders[0]?.messagesToRead.push(imageMessage({ ...DMA_BUF_FRAME, heldFrameId }));
+    await writeAndSettle();
+  }
+  if (whatHappens === "its port viewer closes") runtimePortViewers.closeAPortViewer("port-viewer-1", blockedWindow);
+  else if (whatHappens === "the app quits") runtimePortViewers.closeEveryPortViewer();
+  else {
+    runtimePortViewers.noticeStatus({ projects: [listedStudioComp("running", "reload")] });
+    runtimePortViewers.noticeStatus({ projects: [listedStudioComp("running", null)] });
+  }
+  // Closing the reader lets go of the memory of every frame it held, so the waiting one is let go of before it.
+  expect(channelReaders[0]?.releasedHeldFrameIds).toEqual([4]);
+  blockedWindow.imageFramesReceived[0]?.letGo();
+  await settle();
+  expect(channelReaders[0]?.closed).toBe(true);
+  expect(blockedWindow.imageFramesReceived).toHaveLength(3);
+});
+
 test("a_port_viewer_whose_frames_electron_keeps_refusing_ends_saying_why_rather_than_freeze", async () => {
   const { runtimePortViewers, channelReaders, clock, writeAndSettle } = runtimePortViewersHarness();
   const windowShowingPortViewers = new FakeWindowShowingPortViewers();
