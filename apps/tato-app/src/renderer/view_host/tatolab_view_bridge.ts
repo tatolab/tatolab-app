@@ -492,6 +492,7 @@ export class TatolabViewBridge {
         this.learnOfTheView.abort();
         this.learnOfTheView = new AbortController();
         const learning = await this.hostServices.learnAnExternalControl(this.learnOfTheView.signal);
+        if (learning.kind === "left") return { kind: "done" };
         return learning.kind === "learned" ? { kind: "external_control_learned", learned: learning.learned } : { kind: "refused", because: learning.because };
       }
       case "stop_learning_an_external_control":

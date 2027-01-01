@@ -2,8 +2,9 @@
 // shortcuts, and the keys that work a control, a menu or a dialog holding the focus.
 
 import type { TatolabPlatform } from "../../shared/tatolab_backend_contract";
-import { isTheViewHistoryKey, presentPlatform, shiftedShortcutHint, shortcutHint, viewHistoryShortcutHint } from "../presentation/platform_presentation";
+import { controlShortcutHint, isTheViewHistoryKey, presentPlatform, shiftedShortcutHint, shortcutHint, viewHistoryShortcutHint } from "../presentation/platform_presentation";
 import { PROJECT_TIME_HOLD_KEY } from "../presentation/project_time_hold_presentation";
+import { STUDIO_LAYOUT_PRESETS_ON_A_DIGIT } from "../studio_shell/studio_layout";
 import { keyTargetOf } from "./text_being_edited";
 
 const COMMANDS_BY_KEY: ReadonlyMap<string, string> = new Map([
@@ -17,6 +18,7 @@ const COMMANDS_BY_KEY: ReadonlyMap<string, string> = new Map([
   ["v", "Paste"],
   ["a", "Select all"],
   ["q", "Quit"],
+  ...Array.from({ length: STUDIO_LAYOUT_PRESETS_ON_A_DIGIT }, (_, preset): [string, string] => [String(preset + 1), `layout preset ${preset + 1}`]),
 ]);
 
 const COMMANDS_BY_KEY_WITH_SHIFT: ReadonlyMap<string, string> = new Map([
@@ -25,19 +27,30 @@ const COMMANDS_BY_KEY_WITH_SHIFT: ReadonlyMap<string, string> = new Map([
   [PROJECT_TIME_HOLD_KEY, "Pause clock"],
 ]);
 
-const CODES_OF_THE_SHORTCUT_MODIFIERS: ReadonlySet<string> = new Set(["ControlLeft", "ControlRight", "MetaLeft", "MetaRight"]);
+/** The modifier each modifier key's own press holds, by its code. */
+export const MODIFIER_HELD_BY: ReadonlyMap<string, "ctrl" | "shift" | "alt" | "meta"> = new Map([
+  ["ControlLeft", "ctrl"],
+  ["ControlRight", "ctrl"],
+  ["ShiftLeft", "shift"],
+  ["ShiftRight", "shift"],
+  ["AltLeft", "alt"],
+  ["AltRight", "alt"],
+  ["MetaLeft", "meta"],
+  ["MetaRight", "meta"],
+]);
 
 /**
  * What the key of `keyEvent` already does, in words that start a sentence, as "Ctrl N is Studio's New project"; `null` for a key
- * that is free. Each key held with ⌘ on macOS, and with Ctrl or the Windows key elsewhere, is Studio's or the computer's.
+ * that is free, as a modifier pressed on the way to a shortcut is. Each key held with ⌘ on macOS, and with Ctrl or the Windows key elsewhere, is Studio's or the computer's.
  */
 export function whatTheKeyAlreadyDoes(platform: TatolabPlatform, keyEvent: KeyboardEvent): string | null {
   for (const direction of ["back", "forward"] as const) {
     if (isTheViewHistoryKey(platform, keyEvent, direction)) return `${viewHistoryShortcutHint(platform, direction)} is Studio's ${direction === "back" ? "Back" : "Forward"}`;
   }
+  if (keyEvent.code === "Tab" && keyEvent.ctrlKey) return `${controlShortcutHint(platform, "Tab", keyEvent.shiftKey)} is Studio's ${keyEvent.shiftKey ? "Previous tab" : "Next tab"}`;
   const isMacOS = presentPlatform(platform).windowShortcutModifier === "meta";
   const holdsAShortcutModifier = keyEvent.metaKey || (!isMacOS && keyEvent.ctrlKey);
-  if (!holdsAShortcutModifier || CODES_OF_THE_SHORTCUT_MODIFIERS.has(keyEvent.code)) return null;
+  if (!holdsAShortcutModifier || MODIFIER_HELD_BY.has(keyEvent.code)) return null;
   const key = keyEvent.key.length === 1 ? keyEvent.key.toLowerCase() : keyEvent.key;
   const command = (keyEvent.shiftKey ? COMMANDS_BY_KEY_WITH_SHIFT : COMMANDS_BY_KEY).get(key);
   const keyCap = key.length === 1 ? key.toUpperCase() : key;
@@ -48,7 +61,7 @@ export function whatTheKeyAlreadyDoes(platform: TatolabPlatform, keyEvent: Keybo
 /** What takes every key while it holds the focus, for its choices or its buttons. */
 const ROLES_KEEPING_EVERY_KEY: ReadonlySet<string> = new Set(["menu", "menubar", "listbox", "dialog", "alertdialog", "combobox"]);
 const ROLES_PRESSED_BY_A_KEY: ReadonlySet<string> = new Set(["button", "link", "switch", "checkbox", "tab"]);
-const ROLES_STEPPED_BY_A_KEY: ReadonlySet<string> = new Set(["slider", "spinbutton", "radio", "tab", "option", "treeitem", "gridcell"]);
+const ROLES_STEPPED_BY_A_KEY: ReadonlySet<string> = new Set(["slider", "spinbutton", "radio", "tab", "option", "treeitem", "gridcell", "grid", "treegrid", "group", "application"]);
 const ELEMENTS_PRESSED_BY_A_KEY: ReadonlySet<string> = new Set(["BUTTON", "A", "SUMMARY", "INPUT"]);
 const KEYS_THAT_PRESS: ReadonlySet<string> = new Set(["Enter", "NumpadEnter", "Space"]);
 const KEYS_THAT_STEP: ReadonlySet<string> = new Set([...KEYS_THAT_PRESS, "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Home", "End", "PageUp", "PageDown"]);
@@ -67,6 +80,6 @@ export function isTheKeyOfTheFocusedControl(keyEvent: KeyboardEvent): boolean {
   const focused = keyTargetOf(keyEvent);
   if (focused === null || !isAnElement(focused) || !focused.matches(":focus-visible")) return false;
   const role = focused.getAttribute("role") ?? "";
-  if (ROLES_STEPPED_BY_A_KEY.has(role) || focused.tagName === "INPUT") return KEYS_THAT_STEP.has(keyEvent.code);
+  if (ROLES_STEPPED_BY_A_KEY.has(role) || focused.tagName === "INPUT" || focused.tagName === "TR") return KEYS_THAT_STEP.has(keyEvent.code);
   return KEYS_THAT_PRESS.has(keyEvent.code) && (ROLES_PRESSED_BY_A_KEY.has(role) || ELEMENTS_PRESSED_BY_A_KEY.has(focused.tagName));
 }

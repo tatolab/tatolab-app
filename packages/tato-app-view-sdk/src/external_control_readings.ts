@@ -14,7 +14,7 @@ export type KeyOfAKeyboard = Extract<ExternalControl, { kind: "key" }>;
 export type ExternalControlsReading = { kind: "listed"; listing: ListExternalControlsToolResult } | { kind: "not_listed"; because: string };
 
 /** The control a person moved; or why none could be heard. */
-export type ExternalControlLearning = { kind: "learned"; learned: LearnExternalControlToolResult } | { kind: "not_learned"; because: string };
+export type ExternalControlLearning = { kind: "learned"; learned: LearnExternalControlToolResult } | { kind: "left" } | { kind: "not_learned"; because: string };
 
 /** A binding as a view asks for it to be saved. */
 export interface ExternalControlBindingAsked {

@@ -4,7 +4,7 @@ import type { InputAddress } from "@tatolab/tato-app-view-sdk/pin_model/node_inp
 import type { PinType } from "@tatolab/tato-app-view-sdk/pin_type_readings";
 import type { ExternalControlTarget } from "@tatolab/tato-app-view-sdk/studio_readings";
 import { SlidersVertical, Unlink } from "lucide-react";
-import { Fragment, useContext, useEffect, useRef, type ReactElement, type RefObject } from "react";
+import { useEffect, Fragment, useContext, useRef, type ReactElement, type RefObject } from "react";
 import { RefusalOfTheLatestAskBar } from "../shared/refusal_of_the_latest_ask";
 import { ExternalControlsContext, type ExternalControlsOfTheProject, type TargetLearning } from "./external_controls_of_the_project";
 import { behaviorOfAControlLearnedForAnAction, behaviorOfALearnedControl, controlWords, isATargetOnTheInput, learnablePartsOf, targetOfTheInput } from "./learnable_inputs";
@@ -98,16 +98,6 @@ export function InputThatLearnsAControl({ address, pinType, inputWords, action =
 
 /** The bar across the top of a view while it waits for a person to move a control, with a way out, and why the latest learn or change did nothing. */
 export function LearningBar({ controls }: { controls: ExternalControlsOfTheProject | null }) {
-  const isLearning = controls !== null && controls.learning !== null;
-  const stopLearning = controls?.stopLearning;
-  useEffect(() => {
-    if (!isLearning || stopLearning === undefined) return undefined;
-    const stopOnEscape = (event: KeyboardEvent): void => {
-      if (event.key === "Escape") stopLearning();
-    };
-    document.addEventListener("keydown", stopOnEscape);
-    return () => document.removeEventListener("keydown", stopOnEscape);
-  }, [isLearning, stopLearning]);
   if (controls === null) return null;
   const { learning, refusal } = controls;
   return (

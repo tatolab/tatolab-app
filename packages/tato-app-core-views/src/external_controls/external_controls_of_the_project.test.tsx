@@ -132,7 +132,7 @@ test("a learn canceled binds nothing when a control moves later, and one nothing
   expect(perform.holder.textContent).toContain("no key was pressed and no control moved within half a minute");
 });
 
-test("with no controller and OSC off, a key is learned from the menu, and Escape leaves the learn", async () => {
+test("with no controller and OSC off, a key is learned from the menu, and a learn the person left says nothing", async () => {
   const perform = await performOver({ ...CONTROLLER_CONNECTED, midi_devices: [] });
   const jumpKey = { kind: "key", code: "Space", shift: true } as const;
   await perform.rightClickTheInput();
@@ -143,8 +143,9 @@ test("with no controller and OSC off, a key is learned from the menu, and Escape
 
   await perform.rightClickTheInput();
   await perform.press("[data-learn-a-control]");
-  await act(async () => document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" })));
+  await perform.moveTheControl({ kind: "left" });
   expect(perform.holder.querySelector("[data-learning-a-control]")).toBeNull();
+  expect(perform.holder.textContent).not.toContain("Didn't learn");
 });
 
 test("events from other programs are turned on with the port typed before, and the token is copied, never shown", async () => {

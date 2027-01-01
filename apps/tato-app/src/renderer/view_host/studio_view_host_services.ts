@@ -39,8 +39,8 @@ export interface StudioWindowValuesServedToViews {
 /** What the host reads and writes of the open project and its imports for its views: their files through the backend, their logs, node types, assets and history, their language servers, and the port viewers of their running nodes. */
 export interface StudioViewHostProjectServices {
   backend: Pick<TatolabBackend, "readProjectFile" | "saveProjectFile" | "createNodeFile" | "checkProjectFile" | "listProjectFiles" | "importAssetsIntoTheOpenProject" | "relocateAssetInTheOpenProject" | "readAssetPreviewOfTheOpenProject" | "listAudioCaptureDevices" | "listVideoCaptureDevices" | "listColorSpacesOfTheOpenProject" | "listExternalControlsOfTheOpenProject" | "changeTheExternalControlsOfTheOpenProject" | "setRemoteEventsOfTheOpenProject" | "deleteAssetFromTheOpenProject" | "setNodeTypeGroupInTheOpenProject" | "openModuleManagerWindow" | "readPackageCatalog" | "importFromTheMarketplace" | "reloadProject" | "restartRuntime" | "readAStretchOfAPerformanceRecording" | "readThePicturesOfAPerformanceRecording" | "readABlockOfAPerformanceRecording" | "readTheTotalsOfAPerformanceRecording" | "readTheLogLinesOfAPerformanceRecording" | "readTheLatePicturesOfAPerformanceRecording" | "findABlockOfAPerformanceRecording" | "compareTwoPerformanceRecordings" | "readAProjectTick" | "readThePastHour">;
-  /** The control a person moves next, a key pressed in the window among them, until `ended` aborts. */
-  learnAControl(ended: AbortSignal): Promise<LearnExternalControlToolResult>;
+  /** The control a person moves next, a key pressed in the window among them; `null` once the person leaves the learn or `ended` aborts. */
+  learnAControl(ended: AbortSignal): Promise<LearnExternalControlToolResult | null>;
   projectLogReadings: ProjectLogReadings;
   performanceRecordingsReadings: PerformanceRecordingsReadings;
   livePerformanceReadings: LivePerformanceReadings;
@@ -363,7 +363,7 @@ export function studioViewHostServicesOf(
     listExternalControlsInTheProject: (projectFolder) => listTheExternalControlsOfTheOpenProjectForAView(projectFolder, sources.openProject.readLatest, () => backend.listExternalControlsOfTheOpenProject()),
     learnAnExternalControl: (ended) =>
       projectServices.learnAControl(ended).then(
-        (learned): ExternalControlLearning => ({ kind: "learned", learned }),
+        (learned): ExternalControlLearning => (learned === null ? { kind: "left" } : { kind: "learned", learned }),
         (rejection: unknown): ExternalControlLearning => ({ kind: "not_learned", because: describeBackendRejection(rejection) }),
       ),
     changeTheExternalControlsOfTheProject: (projectFolder, change) =>

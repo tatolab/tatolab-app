@@ -43,7 +43,7 @@ test("a control is learned until the runtime answers, a key is refused or the le
   const answered = keys.learnAControl(new AbortController().signal);
   expect(keys.isLearning()).toBe(true);
   learned({ control: W, acted_as_a_button: true });
-  expect((await answered).control).toEqual(W);
+  expect((await answered)?.control).toEqual(W);
   expect(keys.isLearning()).toBe(false);
 
   const refused = keys.learnAControl(new AbortController().signal);
@@ -54,7 +54,12 @@ test("a control is learned until the runtime answers, a key is refused or the le
   const ends = new AbortController();
   const ended = keys.learnAControl(ends.signal);
   ends.abort();
-  expect((await ended).control).toBeNull();
+  expect(await ended).toBeNull();
+  expect(keys.isLearning()).toBe(false);
+
+  const left = keys.learnAControl(new AbortController().signal);
+  keys.leaveTheLearn();
+  expect(await left).toBeNull();
   expect(keys.isLearning()).toBe(false);
 });
 

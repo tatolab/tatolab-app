@@ -518,6 +518,7 @@ export function connectToTatoAppOverPort(port: MessagePort): Promise<TatoAppView
       learnAnExternalControl: () =>
         ask({ kind: "learn_an_external_control" }).then((answer): ExternalControlLearning => {
           if (answer.kind === "external_control_learned") return { kind: "learned", learned: answer.learned };
+          if (answer.kind === "done") return { kind: "left" };
           return { kind: "not_learned", because: answer.kind === "refused" ? answer.because : `Tato Studio answered with ${answer.kind}.` };
         }),
       stopLearningAnExternalControl: () => void ask({ kind: "stop_learning_an_external_control" }),

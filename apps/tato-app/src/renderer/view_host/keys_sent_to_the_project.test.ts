@@ -7,6 +7,7 @@ let sent: [KeyOfAKeyboard, 0 | 1][] = [];
 let isFocused = true;
 let isLearning = false;
 let refused: string[] = [];
+let learnsLeft = 0;
 let keysWindow: HTMLElement;
 let keys: KeysSentToTheProject;
 
@@ -16,10 +17,12 @@ beforeEach(() => {
   isFocused = true;
   isLearning = false;
   refused = [];
+  learnsLeft = 0;
   keys = new KeysSentToTheProject("linux", {
     isJoined: (code) => code !== "KeyQ",
     isLearning: () => isLearning,
     refuseTheKeyPressed: (because) => refused.push(because),
+    leaveTheLearn: () => (learnsLeft += 1),
     send: (key, position) => sent.push([key, position]),
     hasTheFocus: () => isFocused,
   });
@@ -113,9 +116,23 @@ test("while a control is learned, any free key is sent and one Studio uses is re
   expect(sent).toEqual([[{ kind: "key", code: "KeyQ" }, 1]]);
   expect(press("keydown", "KeyN", { key: "n", ctrlKey: true }).defaultPrevented).toBe(true);
   press("keydown", "KeyK", { key: "k", ctrlKey: true });
-  for (const code of ["Escape", "Tab"]) expect(press("keydown", code, { key: code }).defaultPrevented).toBe(false);
+  expect(press("keydown", "Tab", { key: "Tab" }).defaultPrevented).toBe(false);
+  expect(learnsLeft).toBe(0);
+  expect(press("keydown", "Escape", { key: "Escape" }).defaultPrevented).toBe(true);
+  expect(learnsLeft).toBe(1);
   expect(sent).toHaveLength(1);
   expect(refused).toEqual(["Ctrl N is Studio's New project. Choose another key.", "Ctrl K is kept for Studio's and the computer's own shortcuts. Choose another key."]);
+});
+
+test("modifiers pressed on the way to a shortcut are not refused, so the shortcut is named", () => {
+  isLearning = true;
+  keys.listenIn(keysWindow);
+  press("keydown", "ControlLeft", { key: "Control", ctrlKey: true });
+  press("keydown", "ShiftLeft", { key: "Shift", ctrlKey: true, shiftKey: true });
+  expect(refused).toEqual([]);
+  press("keydown", "KeyZ", { key: "Z", ctrlKey: true, shiftKey: true });
+  press("keydown", "Digit1", { key: "1", ctrlKey: true });
+  expect(refused).toEqual(["Ctrl Shift Z is Studio's Redo. Choose another key.", "Ctrl 1 is Studio's layout preset 1. Choose another key."]);
 });
 
 test("a menu keeps every key, and a button reached by the keyboard the ones that press it", () => {
@@ -129,6 +146,10 @@ test("a menu keeps every key, and a button reached by the keyboard the ones that
   press("keydown", "Space", {}, button);
   expect(sent).toEqual([]);
   press("keydown", "KeyW", {}, button);
+  const pad = keysWindow.appendChild(document.createElement("div"));
+  pad.setAttribute("role", "group");
+  Object.assign(pad, { matches: () => true });
+  press("keydown", "ArrowUp", {}, pad);
   isReachedByTheKeyboard = false;
   press("keydown", "Space", {}, button);
   expect(sent.map(([key]) => key.code)).toEqual(["KeyW", "Space"]);

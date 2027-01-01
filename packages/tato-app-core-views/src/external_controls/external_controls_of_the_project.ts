@@ -101,6 +101,7 @@ export function useExternalControlsOfTheProject(connection: TatoAppViewConnectio
         if (learnAsked !== learnsAsked.current) return;
         setLearning(null);
         isOneUnderWay.current = false;
+        if (answer.kind === "left") return;
         if (answer.kind === "not_learned") return refuse(answer.because);
         const { control, acted_as_a_button: actedAsAButton } = answer.learned;
         if (control === undefined || control === null) return refuse("no key was pressed and no control moved within half a minute.");

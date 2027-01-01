@@ -2,7 +2,7 @@
 // a view's frame is sent to the runtime once, unless it types text, works a control or a shortcut, or nothing of the project hears it.
 
 import type { KeyOfAKeyboard, TatolabPlatform } from "../../shared/tatolab_backend_contract";
-import { isTheKeyOfTheFocusedControl, whatTheKeyAlreadyDoes } from "./keys_left_to_studio";
+import { MODIFIER_HELD_BY, isTheKeyOfTheFocusedControl, whatTheKeyAlreadyDoes } from "./keys_left_to_studio";
 import { isTextBeingEditedBy } from "./text_being_edited";
 
 export interface KeysSentToTheProjectServices {
@@ -12,23 +12,13 @@ export interface KeysSentToTheProjectServices {
   isLearning(): boolean;
   /** Ends the learn under way with why the key pressed cannot be learned. */
   refuseTheKeyPressed(because: string): void;
+  /** Ends the learn under way with nothing learned and nothing said, as its Cancel does. */
+  leaveTheLearn(): void;
   /** Sends `key` to the project: 1 as it is pressed, 0 as it is let go. */
   send(key: KeyOfAKeyboard, position: 0 | 1): void;
   /** Whether the window, any view's frame included, has the focus. */
   hasTheFocus(): boolean;
 }
-
-/** The modifier each modifier key's own press holds, by its code. */
-const MODIFIER_HELD_BY: ReadonlyMap<string, "ctrl" | "shift" | "alt" | "meta"> = new Map([
-  ["ControlLeft", "ctrl"],
-  ["ControlRight", "ctrl"],
-  ["ShiftLeft", "shift"],
-  ["ShiftRight", "shift"],
-  ["AltLeft", "alt"],
-  ["AltRight", "alt"],
-  ["MetaLeft", "meta"],
-  ["MetaRight", "meta"],
-]);
 
 /** The keys that leave a learn, or step to its Cancel, rather than being learned; joined to something all the same, Studio hears them too. */
 const KEYS_STUDIO_HEARS_TOO: ReadonlySet<string> = new Set(["Escape", "Tab"]);
@@ -74,6 +64,10 @@ export class KeysSentToTheProject {
     const isHeardByStudioToo = KEYS_STUDIO_HEARS_TOO.has(event.code);
     const alreadyDoes = whatTheKeyAlreadyDoes(this.platform, event);
     if (this.services.isLearning()) {
+      if (event.code === "Escape") {
+        keepFromStudio(event);
+        return this.services.leaveTheLearn();
+      }
       if (isHeardByStudioToo) return;
       if (alreadyDoes !== null) {
         keepFromStudio(event);

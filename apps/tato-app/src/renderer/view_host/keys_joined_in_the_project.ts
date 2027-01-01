@@ -7,15 +7,13 @@ import type { KeyOfAKeyboard, LearnExternalControlToolResult, OpenProjectReading
 import type { TatolabBackend } from "../backend/tatolab_backend";
 import type { KeysSentToTheProjectServices } from "./keys_sent_to_the_project";
 
-const NO_CONTROL_LEARNED: LearnExternalControlToolResult = { control: null, acted_as_a_button: false };
-
 type KeysBackend = Pick<TatolabBackend, "listExternalControlsOfTheOpenProject" | "learnAnExternalControl" | "reportAKeyToTheOpenProject" | "onProjectTransactionsChanged">;
 
 export class KeysJoinedInTheProject implements KeysSentToTheProjectServices {
   private codesJoined: ReadonlySet<string> = new Set();
   private listingsAsked = 0;
-  /** What refuses each learn under way. */
-  private readonly learnsWaiting = new Set<(because: string) => void>();
+  /** What ends each learn under way: with why nothing is learned, or `null` for one the person left. */
+  private readonly learnsWaiting = new Set<(because: string | null) => void>();
   private openProjectFolder: string | null = null;
   private bindingsChangedBy = "";
   /** The last report of each key still on its way, which the key's next waits for. */
@@ -49,7 +47,11 @@ export class KeysJoinedInTheProject implements KeysSentToTheProjectServices {
   }
 
   refuseTheKeyPressed(because: string): void {
-    for (const refuse of [...this.learnsWaiting]) refuse(because);
+    for (const end of [...this.learnsWaiting]) end(because);
+  }
+
+  leaveTheLearn(): void {
+    for (const end of [...this.learnsWaiting]) end(null);
   }
 
   hasTheFocus(): boolean {
@@ -68,13 +70,14 @@ export class KeysJoinedInTheProject implements KeysSentToTheProjectServices {
     this.reportsOnTheirWay.set(key.code, report);
   }
 
-  /** The backend's learn, every key heard until it answers, a key is refused, or `ended` aborts, which learns no control. */
-  readonly learnAControl = async (ended: AbortSignal): Promise<LearnExternalControlToolResult> => {
+  /** The backend's learn, every key heard until it answers, or a key is refused; `null` once the person leaves it or `ended` aborts. */
+  readonly learnAControl = async (ended: AbortSignal): Promise<LearnExternalControlToolResult | null> => {
     const endsWithTheLearn = new AbortController();
-    const refusedOrEnded = new Promise<LearnExternalControlToolResult>((resolve, reject) => {
-      this.learnsWaiting.add(reject);
-      endsWithTheLearn.signal.addEventListener("abort", () => this.learnsWaiting.delete(reject));
-      ended.addEventListener("abort", () => resolve(NO_CONTROL_LEARNED), { signal: endsWithTheLearn.signal });
+    const refusedOrEnded = new Promise<null>((resolve, reject) => {
+      const end = (because: string | null): void => (because === null ? resolve(null) : reject(because));
+      this.learnsWaiting.add(end);
+      endsWithTheLearn.signal.addEventListener("abort", () => this.learnsWaiting.delete(end));
+      ended.addEventListener("abort", () => end(null), { signal: endsWithTheLearn.signal });
     });
     try {
       return await Promise.race([refusedOrEnded, this.backend.learnAnExternalControl()]);
