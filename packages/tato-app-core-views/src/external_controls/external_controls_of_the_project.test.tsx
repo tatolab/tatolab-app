@@ -121,7 +121,7 @@ test("the list shows each control and what it moves, and removing one or turning
   const perform = await performOver({ ...CONTROLLER_CONNECTED, bindings: [unplugged] }, { kind: "refused", because: "set_osc_listening failed: port 9000 is taken" });
   await perform.press("[data-perform-controls-toggle]");
   const row = perform.holder.querySelector("[data-control-binding='b1']");
-  for (const words of ["CC 7", "nanoKONTROL2, channel 1", "Not connected", "exposure › value", "the node has no input `value`"]) expect(row?.textContent).toContain(words);
+  for (const words of ["CC 7", "nanoKONTROL2, channel 1", "Not connected", "exposure", "the node has no input `value`"]) expect(row?.textContent).toContain(words);
 
   await perform.press("[data-control-binding='b1'] [data-remove-the-control]");
   await perform.press("[data-osc-listening]");

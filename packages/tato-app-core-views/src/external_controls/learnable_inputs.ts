@@ -5,6 +5,7 @@ import type { InputAddress } from "@tatolab/tato-app-view-sdk/pin_model/node_inp
 import { vectorPartsOf } from "@tatolab/tato-app-view-sdk/pin_model/stored_pin_values";
 import type { PinType } from "@tatolab/tato-app-view-sdk/pin_type_readings";
 import type { CompGraphNode, ExternalControl, ExternalControlBehavior, ExternalControlTarget } from "@tatolab/tato-app-view-sdk/studio_readings";
+import { GRAPH_INPUT_NODE_TYPE, GRAPH_INPUT_VALUE_INPUT } from "../controls/graph_inputs_of_the_comp";
 
 /** One number, switch or choice of an input's value, which one control moves. */
 export interface LearnablePart {
@@ -85,8 +86,9 @@ function nodeNamedBy(nodes: readonly CompGraphNode[], nodeId: string): CompGraph
   return null;
 }
 
-/** What `target` moves in words, as "scene_render › exposure", the node named where it is among `nodes` or in a comp one of them places. */
+/** What `target` moves in words, as "scene_render › exposure", or a Graph Input by its name alone, the node named where it is among `nodes` or in a comp one of them places. */
 export function targetWords(target: ExternalControlTarget, nodes: readonly CompGraphNode[]): string {
-  const nodeName = nodeNamedBy(nodes, target.node)?.name ?? "A node not in this comp";
-  return [nodeName, target.input, target.member, target.component].filter((words) => words !== undefined && words !== null).join(" › ");
+  const node = nodeNamedBy(nodes, target.node);
+  const isTheValueOfAGraphInput = node?.type === GRAPH_INPUT_NODE_TYPE && target.input === GRAPH_INPUT_VALUE_INPUT;
+  return [node?.name ?? "A node not in this comp", isTheValueOfAGraphInput ? undefined : target.input, target.member, target.component].filter((words) => words !== undefined && words !== null).join(" › ");
 }

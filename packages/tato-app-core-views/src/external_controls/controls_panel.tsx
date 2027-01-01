@@ -57,6 +57,7 @@ function BindingRow({ listed, nodes, change }: { listed: ExternalControlBindingL
         fieldId={`${listed.binding}-${end}`}
         label={`${label} value of ${target}`}
         words={valueWordsOf(listed[end])}
+        placeholder="Auto"
         onCommitted={(words) => {
           const typed = valueTyped(words);
           if (typed === null) saveItWith({}, end);
@@ -153,7 +154,7 @@ export function ControlsPanel({ controls, nodes }: { controls: ExternalControlsO
   const { midi_devices: midiDevices, midi_unavailable_because: midiUnavailableBecause, osc, bindings } = reading.listing;
   const devicesHeard = midiDevices.filter((device) => device.sends);
   return (
-    <section className="flex flex-col gap-2 border-b border-line p-2.5" aria-label="Controls" data-controls-panel="">
+    <section className="scrollbar-thin flex max-h-[70%] shrink-0 flex-col gap-2 overflow-auto border-b border-line p-2.5" aria-label="Controls" data-controls-panel="">
       <p className="text-2xs text-fg-3" data-midi-devices="">
         {devicesHeard.length > 0 ? `MIDI: ${devicesHeard.map((device) => device.name).join(", ")}` : (midiUnavailableBecause ?? "No MIDI controller is connected.")}
       </p>
