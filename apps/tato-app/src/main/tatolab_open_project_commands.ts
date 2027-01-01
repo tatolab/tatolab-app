@@ -1,14 +1,15 @@
 import path from "node:path";
-import { externalControlsChangeSchema, nodeFileStartingPointSchema, pendingChangeSettlingSchema, portViewerTargetThroughADisplayViewSchema, projectTransactionAuthorSchema } from "@tatolab/tato-app-view-sdk/studio_host/studio_reading_schemas";
+import { externalControlsChangeSchema, keyOfAKeyboardSchema, nodeFileStartingPointSchema, pendingChangeSettlingSchema, portViewerTargetThroughADisplayViewSchema, projectTransactionAuthorSchema, remoteEventsAskedSchema } from "@tatolab/tato-app-view-sdk/studio_host/studio_reading_schemas";
 import { Data, Effect, Schema, type ManagedRuntime } from "effect";
-import type { BeatAsAPresenterFindsIt, JsonValue, OpenProjectReading, PoppedOutView, ProjectTransactionAuthor } from "../shared/tatolab_backend_contract.js";
+import type { BeatAsAPresenterFindsIt, JsonValue, KeyOfAKeyboard, OpenProjectReading, PoppedOutView, ProjectTransactionAuthor } from "../shared/tatolab_backend_contract.js";
 import { isAJsonObject, isAJsonValue } from "./json_on_the_wire.js";
 import { failedWith, succeeded, type Result } from "./result.js";
 import type { TatolabAppSharedState } from "./tatolab_app_shared_state.js";
 import { studioViewsOfTheOpenProject } from "./open_project_views.js";
 import { checkTheOpenProjectsFile, createANodeFileInTheOpenProject, listTheOpenProjectsFiles, readTheOpenProjectsFile, saveTheOpenProjectsFile } from "./open_project_files.js";
 import { importTheFilesThePersonChooses } from "./project_assets_imported_from_chosen_files.js";
-import { changeExternalControls, deleteAsset, learnExternalControl, listColorSpaces, listExternalControls, readAssetPreview, relocateAsset, reloadProject, setNodeTypeGroup, setProjectOcio, setProjectTimeHeld, settleThePendingChange, undoOrRedo } from "./runtime_operations.js";
+import { changeExternalControls, learnExternalControl, listExternalControls, reportAKey, setRemoteEvents } from "./external_control_operations.js";
+import { deleteAsset, listColorSpaces, readAssetPreview, relocateAsset, reloadProject, setNodeTypeGroup, setProjectOcio, setProjectTimeHeld, settleThePendingChange, undoOrRedo } from "./runtime_operations.js";
 import { chooseOcioFileOfTheProject } from "./project_ocio_file.js";
 import { aProjectOfTheProjectIsLoaded, loadedProjectsWhoseTimeIsNot } from "../shared/project_as_listed.js";
 import { projectFolderOfTheCompAWindowNames } from "./comp_of_one_project.js";
@@ -77,6 +78,17 @@ const setTheProjectsTimeHeld = Effect.fn("setTheProjectsTimeHeld")(function* (pr
   );
   const [firstRefusal] = refusals;
   if (firstRefusal !== undefined) return yield* Effect.fail(firstRefusal);
+  return null;
+});
+
+/** The arguments of `report_a_key_to_the_open_project`: the key, and 1 as it is pressed or 0 as it is let go. */
+const KeyReportedArguments = Schema.Struct({ key: keyOfAKeyboardSchema, position: Schema.Literals([0, 1]) });
+
+/** `key` pressed or let go in the project in `projectFolder`, which hears it while it is open; refused while it is not. */
+const reportAKeyToTheProject = Effect.fn("reportAKeyToTheProject")(function* (projectFolder: string, key: KeyOfAKeyboard, position: 0 | 1) {
+  const projectId = (yield* ListedComps).compsOfTheProject(projectFolder)[0]?.project_id;
+  if (projectId === undefined) return yield* new CommandRefused({ words: "The project is not loaded yet, so no key reaches it." });
+  yield* reportAKey(projectId, key, position);
   return null;
 });
 
@@ -191,6 +203,8 @@ type OpenProjectCommandName =
   | "list_external_controls_of_the_open_project"
   | "learn_an_external_control"
   | "change_the_external_controls_of_the_open_project"
+  | "report_a_key_to_the_open_project"
+  | "set_remote_events_of_the_open_project"
   | "choose_ocio_file_of_the_open_project"
   | "set_ocio_of_the_open_project"
   | "read_the_person_editing_in_studio"
@@ -274,6 +288,12 @@ export function openProjectCommandHandlersOf(
     learn_an_external_control: windowCommand(studioRuntime, "learn_an_external_control", Schema.Undefined, (_commandArguments, commandFromWindow) => ofTheWindowsProject(commandFromWindow, learnExternalControl)),
     change_the_external_controls_of_the_open_project: windowCommand(studioRuntime, "change_the_external_controls_of_the_open_project", externalControlsChangeSchema, (change, commandFromWindow) =>
       byThePersonEditingInTheWindowsProject(commandFromWindow, (projectFolder, author) => changeExternalControls(projectFolder, change, author)),
+    ),
+    report_a_key_to_the_open_project: windowCommand(studioRuntime, "report_a_key_to_the_open_project", KeyReportedArguments, ({ key, position }, commandFromWindow) =>
+      ofTheWindowsProject(commandFromWindow, (projectFolder) => reportAKeyToTheProject(projectFolder, key, position)),
+    ),
+    set_remote_events_of_the_open_project: windowCommand(studioRuntime, "set_remote_events_of_the_open_project", remoteEventsAskedSchema, (asked, commandFromWindow) =>
+      ofTheWindowsProject(commandFromWindow, (projectFolder) => setRemoteEvents(projectFolder, asked)),
     ),
     choose_ocio_file_of_the_open_project: windowCommand(studioRuntime, "choose_ocio_file_of_the_open_project", Schema.Undefined, (_commandArguments, commandFromWindow) =>
       ofTheWindowsProject(commandFromWindow, chooseOcioFileOfTheProject),

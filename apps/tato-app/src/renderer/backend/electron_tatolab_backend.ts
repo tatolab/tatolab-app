@@ -104,6 +104,10 @@ export function createElectronTatolabBackend(tatolabElectronBridge: TatolabElect
     changeTheExternalControlsOfTheOpenProject: async (change) => {
       await invokeTatolabCommand("change_the_external_controls_of_the_open_project", change);
     },
+    reportAKeyToTheOpenProject: async (key, position) => {
+      await invokeTatolabCommand("report_a_key_to_the_open_project", { key, position });
+    },
+    setRemoteEventsOfTheOpenProject: (asked) => invokeTatolabCommand("set_remote_events_of_the_open_project", asked),
     listColorSpacesOfTheOpenProject: () => invokeTatolabCommand("list_color_spaces_of_the_open_project", undefined),
     chooseOcioFileOfTheOpenProject: () => invokeTatolabCommand("choose_ocio_file_of_the_open_project", undefined),
     setOcioOfTheOpenProject: async (ocio) => {

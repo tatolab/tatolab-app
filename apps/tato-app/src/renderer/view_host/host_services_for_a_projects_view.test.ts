@@ -21,6 +21,7 @@ test("a_view_a_project_brings_records_its_project_but_changes_and_exports_no_rec
 test("a_view_a_project_brings_lists_its_projects_controls_but_learns_and_changes_none", async () => {
   const served = hostServicesForAProjectsView(recordingHostServices().hostServices);
   expect((await served.listExternalControlsInTheProject("/set")).kind).toBe("listed");
-  expect((await served.learnAnExternalControl()).kind).toBe("not_learned");
+  expect((await served.learnAnExternalControl(new AbortController().signal)).kind).toBe("not_learned");
   expect((await served.changeTheExternalControlsOfTheProject("/set", { kind: "remove_binding", binding: "a-uuid" })).kind).toBe("not_changed");
+  expect((await served.setRemoteEventsOfTheProject("/set", { taking: true })).kind).toBe("not_set");
 });

@@ -12,10 +12,7 @@ import type {
   ListNodeTypesToolResult,
   ListAudioCaptureDevicesToolResult,
   ListVideoCaptureDevicesToolResult,
-  ExternalControlsChange,
-  LearnExternalControlToolResult,
   ListColorSpacesToolResult,
-  ListExternalControlsToolResult,
   ListRecordingsToolResult,
   PerformanceRecordingChange,
   PerformanceRecordingExported,
@@ -421,30 +418,6 @@ export function relocateAsset(projectDirectory: string, asset: string, toPath: s
 /** The asset `asset` of the project in `projectDirectory` no longer tracked through the runtime's `delete_asset`, its file and sidecar leaving the project, one transaction recorded under `author`: the asset as it was. */
 export function deleteAsset(projectDirectory: string, asset: string, author: ProjectTransactionAuthor): Effect.Effect<ProjectAssetAtItsPath, RuntimeControlFailure, RuntimeControl> {
   return controlOperationReadWith("delete_asset", { project_directory: projectDirectory, asset, author: authorOnTheWire(author) }, (answered) => assetAtItsPathFromTheToolResult("delete_asset", answered));
-}
-
-/** The external controls of the project in `projectDirectory`, the runtime's `list_external_controls` answer passed on as the contract types it. */
-export function listExternalControls(projectDirectory: string): Effect.Effect<ListExternalControlsToolResult, RuntimeControlFailure, RuntimeControl> {
-  return RuntimeControl.use((runtimeControl) => runtimeControl.call("list_external_controls", { project_directory: projectDirectory }));
-}
-
-/** The control a person moves within the half minute the runtime's `learn_external_control` waits by itself. */
-export function learnExternalControl(): Effect.Effect<LearnExternalControlToolResult, RuntimeControlFailure, RuntimeControl> {
-  return RuntimeControl.use((runtimeControl) => runtimeControl.call("learn_external_control", {}));
-}
-
-/** The external controls of the project in `projectDirectory` changed as `change` says, a binding as one transaction recorded under `author`. */
-export function changeExternalControls(projectDirectory: string, change: ExternalControlsChange, author: ProjectTransactionAuthor): Effect.Effect<void, RuntimeControlFailure, RuntimeControl> {
-  return RuntimeControl.use((runtimeControl): Effect.Effect<unknown, RuntimeControlFailure> => {
-    switch (change.kind) {
-      case "set_binding":
-        return runtimeControl.call("set_external_control_binding", { project_directory: projectDirectory, ...change.binding, author: authorOnTheWire(author) });
-      case "remove_binding":
-        return runtimeControl.call("remove_external_control_binding", { project_directory: projectDirectory, binding: change.binding, author: authorOnTheWire(author) });
-      case "set_osc_listening":
-        return runtimeControl.call("set_osc_listening", { listening: change.listening, port: change.port, from_other_machines: change.from_other_machines });
-    }
-  }).pipe(Effect.asVoid);
 }
 
 /** The node type `nodeType` filed under `group`, a `/`-separated path, in the project in `projectDirectory` through the runtime's `set_node_type_group`, or with `null` put back where an import or its author files it, one transaction recorded under `author`. */

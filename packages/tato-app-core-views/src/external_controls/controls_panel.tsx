@@ -8,6 +8,7 @@ import { jsonTextOf, type CompGraphNode, type ExternalControlBehavior, type Exte
 import { Trash2 } from "lucide-react";
 import { useEffect } from "react";
 import type { ExternalControlsOfTheProject } from "./external_controls_of_the_project";
+import { RemoteEventsRows } from "./remote_events_rows";
 import { BEHAVIOR_WORDS, bindingAskedAsItIs, controlWords, targetWords } from "./learnable_inputs";
 
 /** How long after each listing the controls are listed again while the panel is shown, so a controller plugged in or out shows by itself. */
@@ -133,7 +134,7 @@ function OscRows({ osc, change }: { osc: ListExternalControlsToolResult["osc"]; 
   );
 }
 
-/** The project's controls in one place: the MIDI devices connected, whether OSC is listened for, and each control with what it moves, changed or removed here. */
+/** The project's controls in one place: the MIDI devices connected, each control with what it moves, changed or removed here, whether OSC is listened for, and whether other programs' events are taken. */
 export function ControlsPanel({ controls, nodes }: { controls: ExternalControlsOfTheProject; nodes: readonly CompGraphNode[] }) {
   const { reading, change, listAgain } = controls;
   useEffect(listAgain, [listAgain]);
@@ -143,16 +144,15 @@ export function ControlsPanel({ controls, nodes }: { controls: ExternalControlsO
   }, [listAgain, reading]);
   if (reading === null) return null;
   if (reading.kind === "not_listed") return <RefusalLine lead="The controls can't be listed:" layout="bar" words={reading.because} />;
-  const { midi_devices: midiDevices, midi_unavailable_because: midiUnavailableBecause, osc, bindings } = reading.listing;
+  const { midi_devices: midiDevices, midi_unavailable_because: midiUnavailableBecause, osc, remote_events: remoteEvents, bindings } = reading.listing;
   const devicesHeard = midiDevices.filter((device) => device.sends);
   return (
     <section className="scrollbar-thin flex max-h-[70%] shrink-0 flex-col gap-2 overflow-auto border-b border-line p-2.5" aria-label="Controls" data-controls-panel="">
       <p className="text-2xs text-fg-3" data-midi-devices="">
         {devicesHeard.length > 0 ? `MIDI: ${devicesHeard.map((device) => device.name).join(", ")}` : (midiUnavailableBecause ?? "No MIDI controller is connected.")}
       </p>
-      <OscRows osc={osc} change={change} />
       {bindings.length === 0 ? (
-        <p className="text-2xs text-fg-3">Right-click an input and choose Learn a control, then move the control.</p>
+        <p className="text-2xs text-fg-3">Right-click an input and choose Learn a control, then press a key or move a control.</p>
       ) : (
         <ul className="flex flex-col gap-2" aria-label="Controls and what they move">
           {bindings.map((listed) => (
@@ -160,6 +160,8 @@ export function ControlsPanel({ controls, nodes }: { controls: ExternalControlsO
           ))}
         </ul>
       )}
+      <OscRows osc={osc} change={change} />
+      {remoteEvents !== undefined && remoteEvents !== null && <RemoteEventsRows remoteEvents={remoteEvents} setRemoteEvents={controls.setRemoteEvents} />}
     </section>
   );
 }

@@ -98,6 +98,8 @@ export class TatolabViewBridge {
   /** Each setting a `node` view last set on its node, kept until its node is read holding that value, so a set made before then is judged against it. */
   private settingsSetAhead: { [settingName: string]: JsonValue } = {};
   private assetPicksOfTheViewHeld = 0;
+  /** Aborted as the view stops learning a control, or closes. */
+  private learnOfTheView = new AbortController();
 
   private readonly onMessageFromTheView = (event: MessageEvent<unknown>): void => {
     const sentPayload: unknown = typeof event.data === "object" && event.data !== null && "payload" in event.data ? event.data.payload : null;
@@ -162,6 +164,7 @@ export class TatolabViewBridge {
   close(): void {
     if (this.isClosed) return;
     this.isClosed = true;
+    this.learnOfTheView.abort();
     if (this.assetPicksOfTheViewHeld > 0) this.hostServices.endTheProjectAssetPick(`${this.manifest.title} closed.`);
     for (const stopWatching of this.stopWatchingByWatchId.values()) stopWatching();
     this.stopWatchingByWatchId.clear();
@@ -486,12 +489,22 @@ export class TatolabViewBridge {
         return controlsReading.kind === "listed" ? { kind: "external_controls_listed", listing: controlsReading.listing } : { kind: "refused", because: controlsReading.because };
       }
       case "learn_an_external_control": {
-        const learning = await this.hostServices.learnAnExternalControl();
+        this.learnOfTheView.abort();
+        this.learnOfTheView = new AbortController();
+        const learning = await this.hostServices.learnAnExternalControl(this.learnOfTheView.signal);
+        if (learning.kind === "left") return { kind: "done" };
         return learning.kind === "learned" ? { kind: "external_control_learned", learned: learning.learned } : { kind: "refused", because: learning.because };
       }
+      case "stop_learning_an_external_control":
+        this.learnOfTheView.abort();
+        return { kind: "done" };
       case "change_the_external_controls_of_the_project": {
         const changing = await this.hostServices.changeTheExternalControlsOfTheProject(ask.project_folder, ask.change);
         return changing.kind === "changed" ? { kind: "done" } : { kind: "refused", because: changing.because };
+      }
+      case "set_remote_events_of_the_project": {
+        const setting = await this.hostServices.setRemoteEventsOfTheProject(ask.project_folder, ask.asked);
+        return setting.kind === "set" ? { kind: "remote_events_set", set: setting.set } : { kind: "refused", because: setting.because };
       }
       case "start_a_performance_recording_of_the_project": {
         const starting = await this.hostServices.startAPerformanceRecordingOfTheProject(ask.project_folder, ask.counts_graphics_work ?? false);

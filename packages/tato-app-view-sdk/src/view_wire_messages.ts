@@ -14,6 +14,8 @@ import type {
   LearnExternalControlToolResult,
   ListColorSpacesToolResult,
   ListExternalControlsToolResult,
+  RemoteEventsAsked,
+  SetRemoteEventsToolResult,
   PerformanceRecordingChange,
   PerformanceRecordingExported,
   PerformanceRecordingBlock,
@@ -224,8 +226,12 @@ export type ViewAsk =
   | { kind: "list_external_controls_in_the_project"; project_folder: string }
   /** The control a person moves next, through the runtime's `learn_external_control`. */
   | { kind: "learn_an_external_control" }
+  /** End the view's learn under way, which then answers no control. */
+  | { kind: "stop_learning_an_external_control" }
   /** Change the controls of the project as `change` says, through the runtime's `set_external_control_binding`, `remove_external_control_binding` or `set_osc_listening`. */
   | { kind: "change_the_external_controls_of_the_project"; project_folder: string; change: ExternalControlsChange }
+  /** Turn taking the project's events from other programs on or off, through the runtime's `set_remote_events`. */
+  | { kind: "set_remote_events_of_the_project"; project_folder: string; asked: RemoteEventsAsked }
   /** Start recording the performance of the project, until it is stopped or reaches the longest a recording records for, through the runtime's `start_recording`. */
   | { kind: "start_a_performance_recording_of_the_project"; project_folder: string; counts_graphics_work?: boolean }
   /** Change the performance recording `recording`, by its id, as `change` says, through the runtime's `stop_recording`, `change_recording` or `delete_recording`. */
@@ -342,6 +348,8 @@ export type ViewAskAnswer =
   | { kind: "external_controls_listed"; listing: ListExternalControlsToolResult }
   /** What the runtime's `learn_external_control` answered, the contract's own answer. */
   | { kind: "external_control_learned"; learned: LearnExternalControlToolResult }
+  /** What the runtime's `set_remote_events` answered, the contract's own answer. */
+  | { kind: "remote_events_set"; set: SetRemoteEventsToolResult }
   | { kind: "performance_recording_exported"; exported: PerformanceRecordingExported }
   | { kind: "performance_recording_stretch_read"; stretch: PerformanceRecordingStretch }
   | { kind: "performance_recording_pictures_read"; pictures: PerformanceRecordingPictures }

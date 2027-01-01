@@ -78,7 +78,7 @@ export function ControlsView({ connection }: { connection: TatoAppViewConnection
         <>
           {finishToggle}
           {externalControls !== null && (
-            <ToggleIconButton icon={SlidersVertical} label="Controls" tooltipWhileOff="Show the MIDI and OSC controls" tooltipWhileOn="Hide the MIDI and OSC controls" isOn={areTheControlsShown} onToggled={setAreTheControlsShown} data-perform-controls-toggle="" />
+            <ToggleIconButton icon={SlidersVertical} label="Controls" tooltipWhileOff="Show the keys, MIDI and OSC controls and events" tooltipWhileOn="Hide the keys, MIDI and OSC controls and events" isOn={areTheControlsShown} onToggled={setAreTheControlsShown} data-perform-controls-toggle="" />
           )}
         </>
       }>

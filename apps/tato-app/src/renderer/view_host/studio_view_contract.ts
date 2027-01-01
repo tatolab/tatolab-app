@@ -19,6 +19,8 @@ import type {
   ExternalControlLearning,
   ExternalControlsChange,
   ExternalControlsReading,
+  RemoteEventsAsked,
+  RemoteEventsSetting,
   PerformanceRecordingChange,
   PerformanceRecordingExporting,
   PerformanceRecordingBlock,
@@ -248,10 +250,12 @@ export interface StudioViewHostServices {
   listColorSpacesInTheProject(projectFolder: string): Promise<ColorSpacesReading>;
   /** The MIDI devices connected, whether the runtime listens for OSC messages, and the bindings of the window's project, when `projectFolder` names it; refused for any other folder, or in the runtime's own words. */
   listExternalControlsInTheProject(projectFolder: string): Promise<ExternalControlsReading>;
-  /** The control a person moves next, its `control` null once half a minute passed; refused where none can be heard. */
-  learnAnExternalControl(): Promise<ExternalControlLearning>;
+  /** The control a person moves next, its `control` null once half a minute passed or `ended` aborted; refused where none can be heard, or for a key Studio already uses. */
+  learnAnExternalControl(ended: AbortSignal): Promise<ExternalControlLearning>;
   /** Change the controls of the window's project, when `projectFolder` names it, as `change` says, by the person editing; refused for any other folder, or in the runtime's own words. */
   changeTheExternalControlsOfTheProject(projectFolder: string, change: ExternalControlsChange): Promise<ProjectChanging>;
+  /** Take or refuse the events other programs send the window's project, when `projectFolder` names it, as `asked`; refused for any other folder, or in the runtime's own words. */
+  setRemoteEventsOfTheProject(projectFolder: string, asked: RemoteEventsAsked): Promise<RemoteEventsSetting>;
   /** Stop tracking the asset `asset` of the window's project, when `projectFolder` names it, by the person editing, the project's assets listed again at once; refused for any other folder, or in the runtime's own words. */
   deleteAssetFromTheProject(projectFolder: string, asset: string): Promise<ProjectChanging>;
   /** File the node type `nodeType` of the window's project, when `projectFolder` names it, under `group`, a `/`-separated path, or with `null` put it back where an import or its author files it, by the person editing, the project's node types listed again at once; refused for any other folder, or in the runtime's own words. */

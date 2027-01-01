@@ -278,6 +278,8 @@ export function recordingHostServices() {
     learnAnExternalControl: async () => ({ kind: "learned", learned: { control: { kind: "osc", address: "/mixer/fader/1" }, acted_as_a_button: false } }),
     changeTheExternalControlsOfTheProject: async (_projectFolder, change) =>
       change.kind === "set_osc_listening" ? { kind: "not_changed", because: "set_osc_listening failed: port 9000 is taken" } : { kind: "changed" },
+    setRemoteEventsOfTheProject: async (_projectFolder, { taking, port = 9010, from_other_machines: fromOtherMachines = false }) =>
+      port === 80 ? { kind: "not_set", because: "port 80 is taken" } : { kind: "set", set: { remote_events: { taking, port, from_other_machines: fromOtherMachines }, token: taking ? "a-token" : null } },
     deleteAssetFromTheProject: async (projectFolder, asset) => {
       assetChangesAsked.push(["delete", projectFolder, asset]);
       return { kind: "changed" };

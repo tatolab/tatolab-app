@@ -2,7 +2,7 @@
 // what a layout pin an earlier run kept, or a view's ask, names.
 
 import { Schema } from "effect";
-import type { ExternalControlsChange, JsonValue, NodeFileStartingPoint, PortViewerTarget, PortViewerTargetThroughADisplayView, ProjectCompsRecovery, PendingChangeSettling, PerformanceRecordingBlockAsked, PerformanceRecordingChange, PerformanceRecordingPart, PastHourAsked, ProjectTickAsked, PerformanceRecordingSearch, PerformanceRecordingStretchAsked, ProjectTransactionAuthor, CompTabAddress, StudioSelection } from "../studio_readings.js";
+import type { ExternalControlsChange, JsonValue, KeyOfAKeyboard, NodeFileStartingPoint, PortViewerTarget, PortViewerTargetThroughADisplayView, ProjectCompsRecovery, PendingChangeSettling, PerformanceRecordingBlockAsked, PerformanceRecordingChange, PerformanceRecordingPart, PastHourAsked, ProjectTickAsked, PerformanceRecordingSearch, PerformanceRecordingStretchAsked, ProjectTransactionAuthor, RemoteEventsAsked, CompTabAddress, StudioSelection } from "../studio_readings.js";
 import { schemaOfThePublicType } from "./schema_of_a_public_type.js";
 
 /** A value as JSON carries it. */
@@ -88,7 +88,26 @@ export const performanceRecordingRowSchema = Schema.NullOr(wholeNumberSchema);
 
 export const projectTransactionAuthorSchema = schemaOfThePublicType<ProjectTransactionAuthor>()(Schema.Struct({ kind: Schema.Literals(["person", "agent"]), name: Schema.String }));
 
+/** A key of a keyboard, as a window reports one pressed or let go. */
+export const keyOfAKeyboardSchema = schemaOfThePublicType<KeyOfAKeyboard>()(
+  Schema.Struct({
+    kind: Schema.Literal("key"),
+    code: Schema.String,
+    ctrl: Schema.optional(Schema.Boolean),
+    shift: Schema.optional(Schema.Boolean),
+    alt: Schema.optional(Schema.Boolean),
+    meta: Schema.optional(Schema.Boolean),
+  }),
+);
+
+/** What a person asks about the events other programs send a project. */
+export const remoteEventsAskedSchema = schemaOfThePublicType<RemoteEventsAsked>()(
+  Schema.Struct({ taking: Schema.Boolean, port: Schema.optional(Schema.Int), from_other_machines: Schema.optional(Schema.Boolean), replace_token: Schema.optional(Schema.Boolean) }),
+);
+
 const externalControlSchema = Schema.Union([
+  keyOfAKeyboardSchema,
+  Schema.Struct({ kind: Schema.Literal("event"), name: Schema.String }),
   Schema.Struct({
     kind: Schema.Literal("midi"),
     device: Schema.optional(Schema.NullOr(Schema.String)),
@@ -99,6 +118,11 @@ const externalControlSchema = Schema.Union([
   Schema.Struct({ kind: Schema.Literal("osc"), address: Schema.String, argument: Schema.optional(Schema.Int) }),
 ]);
 
+const externalControlTargetSchema = Schema.Union([
+  Schema.Struct({ kind: Schema.Literal("input"), node: Schema.String, input: Schema.String, member: Schema.optional(Schema.NullOr(Schema.String)), component: Schema.optional(Schema.NullOr(Schema.String)) }),
+  Schema.Struct({ kind: Schema.Literal("action"), action: Schema.String }),
+]);
+
 /** What a person changes about the controls that move a project's inputs, as a view asks for it. */
 export const externalControlsChangeSchema = schemaOfThePublicType<ExternalControlsChange>()(
   Schema.Union([
@@ -107,7 +131,7 @@ export const externalControlsChangeSchema = schemaOfThePublicType<ExternalContro
       binding: Schema.Struct({
         binding: Schema.optional(Schema.String),
         control: externalControlSchema,
-        target: Schema.Struct({ kind: Schema.Literal("input"), node: Schema.String, input: Schema.String, member: Schema.optional(Schema.NullOr(Schema.String)), component: Schema.optional(Schema.NullOr(Schema.String)) }),
+        target: externalControlTargetSchema,
         behavior: Schema.Literals(["follow", "toggle", "hold", "fire"]),
         low: Schema.optional(jsonValueSchema),
         high: Schema.optional(jsonValueSchema),

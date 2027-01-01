@@ -29,6 +29,9 @@ import type {
   LearnExternalControlToolResult,
   ListColorSpacesToolResult,
   ListExternalControlsToolResult,
+  KeyOfAKeyboard,
+  RemoteEventsAsked,
+  SetRemoteEventsToolResult,
   ProjectAssetListing,
   ProjectAssetsImported,
   AssetPreviewPicture,
@@ -145,6 +148,8 @@ export const TATOLAB_COMMAND_NAMES = [
   "list_external_controls_of_the_open_project",
   "learn_an_external_control",
   "change_the_external_controls_of_the_open_project",
+  "report_a_key_to_the_open_project",
+  "set_remote_events_of_the_open_project",
   "choose_ocio_file_of_the_open_project",
   "set_ocio_of_the_open_project",
   "check_for_tatolab_app_updates",
@@ -717,6 +722,10 @@ export type TatolabCommandSignatures = EveryCommandHasASignature<{
   learn_an_external_control: { commandArguments: undefined; answer: LearnExternalControlToolResult };
   /** From a studio window only: a binding of the window's project saved or removed by the person editing, or listening for OSC messages turned on or off. */
   change_the_external_controls_of_the_open_project: { commandArguments: ExternalControlsChange; answer: null };
+  /** From a window of an open project: a key pressed, `position` 1, or let go, 0, through the runtime's `report_external_control_move`; refused while the project is not loaded. */
+  report_a_key_to_the_open_project: { commandArguments: { key: KeyOfAKeyboard; position: 0 | 1 }; answer: null };
+  /** From a studio window only: taking the events other programs send the window's project turned on or off, through the runtime's `set_remote_events`, answering the token they send; refused in the runtime's own words. */
+  set_remote_events_of_the_open_project: { commandArguments: RemoteEventsAsked; answer: SetRemoteEventsToolResult };
   /** From a studio window only: the desktop's open dialog for an OpenColorIO setup file, opened at the window's project folder, answering the file chosen by its `/`-separated path inside the project; `null` when the person cancels. Refused for a file outside the project. */
   choose_ocio_file_of_the_open_project: { commandArguments: undefined; answer: string | null };
   /** From a studio window only: the runtime's `set_project_ocio` of the window's project, naming `ocio`, a built-in setup by its `ocio://` name or an `.ocio` file by its path inside the project, by the person editing; `null` takes OCIO's ACES studio setup again. Refused in the runtime's own words, as for a path that holds no file. */
