@@ -10,8 +10,8 @@ import { useEffect } from "react";
 import type { ExternalControlsOfTheProject } from "./external_controls_of_the_project";
 import { BEHAVIOR_WORDS, bindingAskedAsItIs, controlWords, targetWords } from "./learnable_inputs";
 
-/** How often the controls are listed again while the panel is shown, so a controller plugged in or out shows by itself. */
-const LISTED_AGAIN_EVERY_MILLISECONDS = 2_000;
+/** How long after each listing the controls are listed again while the panel is shown, so a controller plugged in or out shows by itself. */
+const LISTED_AGAIN_AFTER_MILLISECONDS = 2_000;
 const BEHAVIORS_OF_A_VALUE: readonly ExternalControlBehavior[] = ["follow", "toggle", "hold"];
 
 /** A low or high value a person typed: a number, `true`, `false` or other JSON as what it is, anything else as the words; absent for none. */
@@ -136,11 +136,11 @@ function OscRows({ osc, change }: { osc: ListExternalControlsToolResult["osc"]; 
 /** The project's controls in one place: the MIDI devices connected, whether OSC is listened for, and each control with what it moves, changed or removed here. */
 export function ControlsPanel({ controls, nodes }: { controls: ExternalControlsOfTheProject; nodes: readonly CompGraphNode[] }) {
   const { reading, change, listAgain } = controls;
+  useEffect(listAgain, [listAgain]);
   useEffect(() => {
-    listAgain();
-    const listing = setInterval(listAgain, LISTED_AGAIN_EVERY_MILLISECONDS);
-    return () => clearInterval(listing);
-  }, [listAgain]);
+    const next = setTimeout(listAgain, LISTED_AGAIN_AFTER_MILLISECONDS);
+    return () => clearTimeout(next);
+  }, [listAgain, reading]);
   if (reading === null) return null;
   if (reading.kind === "not_listed") return <RefusalLine lead="The controls can't be listed:" layout="bar" words={reading.because} />;
   const { midi_devices: midiDevices, midi_unavailable_because: midiUnavailableBecause, osc, bindings } = reading.listing;

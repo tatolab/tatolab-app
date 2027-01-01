@@ -100,7 +100,8 @@ export function useExternalControlsOfTheProject(connection: TatoAppViewConnectio
         if (control === undefined || control === null) return refuse("no control was moved within half a minute.");
         const target = targetOfTheInput(input.address, input.part.component);
         const alreadyBound = listedNow.kind === "listed" ? bindingOf(listedNow.listing.bindings, control, target) : null;
-        const behavior = behaviorOfALearnedControl(pinType, actedAsAButton);
+        const isHeldAsBefore = actedAsAButton && alreadyBound?.behavior === "hold";
+        const behavior = isHeldAsBefore ? alreadyBound.behavior : behaviorOfALearnedControl(pinType, actedAsAButton);
         change(DID_NOT_LEARN, { kind: "set_binding", binding: alreadyBound === null ? { control, target, behavior } : { ...bindingAskedAsItIs(alreadyBound), behavior } });
       });
     },
