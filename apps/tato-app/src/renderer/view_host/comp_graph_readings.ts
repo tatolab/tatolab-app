@@ -24,8 +24,9 @@ export function doesTheRuntimePushTheChangesOf(listed: ListedComp): boolean {
 const SHORTEST_PAUSE_BEFORE_READING_AGAIN_MS = 250;
 const LONGEST_PAUSE_BEFORE_READING_AGAIN_MS = 8_000;
 
-/** How long a graph's reads fail before the graph read last gives way to why, as when no runtime answers. */
+/** How long, and how many times in a row, a graph's reads fail before the graph read last gives way to why, as when no runtime answers. A read a busy runtime leaves unanswered takes seconds to fail, so the time alone would let one pass. */
 const A_GRAPH_STAYS_SHOWN_WHILE_ITS_READS_FAIL_FOR_MS = 1_000;
+const READS_FAILED_IN_A_ROW_BEFORE_A_GRAPH_GIVES_WAY = 3;
 
 /** A reading every watcher is told of once there is one, then on each change. */
 class LatestReadingWatchers<Reading> {
@@ -68,6 +69,7 @@ class OneCompsReadings {
   private isFollowingTheGraphChanges = false;
   /** When the first of the reads failing in a row failed; `null` once one answers, and while nothing watches. */
   private readsFailingSinceMs: number | null = null;
+  private readsFailedInARow = 0;
   private readAgainTimer: ReturnType<typeof setTimeout> | undefined;
 
   constructor(
@@ -87,6 +89,7 @@ class OneCompsReadings {
     this.isAnotherGraphReadWanted = false;
     clearTimeout(this.readAgainTimer);
     this.readsFailingSinceMs = null;
+    this.readsFailedInARow = 0;
     void this.backend.stopFollowingCompGraphChanges(this.comp).catch(() => undefined);
   }
 
@@ -114,6 +117,7 @@ class OneCompsReadings {
       const graph = await this.backend.describeCompGraph(this.comp);
       this.inputValues.readLanded(graph);
       this.readsFailingSinceMs = null;
+      this.readsFailedInARow = 0;
       this.graph.publish({ kind: "read", graph });
     } catch (rejection) {
       this.inputValues.readLanded(null);
@@ -124,9 +128,11 @@ class OneCompsReadings {
   private noticeTheReadFailed(because: string): void {
     const nowMs = performance.now();
     this.readsFailingSinceMs ??= nowMs;
+    this.readsFailedInARow += 1;
     const failingForMs = nowMs - this.readsFailingSinceMs;
     this.readAgainTimer = setTimeout(() => this.readTheGraphAgain(), Math.min(Math.max(failingForMs, SHORTEST_PAUSE_BEFORE_READING_AGAIN_MS), LONGEST_PAUSE_BEFORE_READING_AGAIN_MS));
-    if (this.graph.latest?.kind === "read" && failingForMs < A_GRAPH_STAYS_SHOWN_WHILE_ITS_READS_FAIL_FOR_MS) return;
+    const hasFailedLongEnough = failingForMs >= A_GRAPH_STAYS_SHOWN_WHILE_ITS_READS_FAIL_FOR_MS && this.readsFailedInARow >= READS_FAILED_IN_A_ROW_BEFORE_A_GRAPH_GIVES_WAY;
+    if (this.graph.latest?.kind === "read" && !hasFailedLongEnough) return;
     this.graph.publish({ kind: "not_read", because });
   }
 }
