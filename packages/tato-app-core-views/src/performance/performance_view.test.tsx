@@ -259,7 +259,7 @@ test("what the graphics card did in each pass of the node chosen is compared cou
   ]);
   expect(countsOf("Lighting").slice(-3), "one upload in all is told from one on each tick").toEqual([
     ["Compute runs", "not counted", "2,073,600", ""],
-    ["Uploaded", "none noted", "0 B", ""],
+    ["Uploaded", "none noted", "0 bytes", ""],
     ["Uploaded in all", "none noted", "3 MB", ""],
   ]);
   expect(countsOf("Fog")).toEqual([]);
