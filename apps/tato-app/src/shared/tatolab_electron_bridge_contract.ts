@@ -227,6 +227,7 @@ export const TATOLAB_COMMAND_NAMES = [
   "open_port_viewer",
   "close_port_viewer",
   "port_viewer_picture_pixels_taken",
+  "port_viewers_window_on_screen",
   "report_port_viewer_presentation",
   "follow_comp_graph_changes",
   "stop_following_comp_graph_changes",
@@ -741,6 +742,8 @@ export type TatolabCommandSignatures = EveryCommandHasASignature<{
   close_port_viewer: { commandArguments: { port_viewer: string }; answer: null };
   /** From the window that opened the port viewer: it has read the `image_pixels` picture last sent, so the latest one written since may follow; a port viewer already closed is left as it is. */
   port_viewer_picture_pixels_taken: { commandArguments: { port_viewer: string }; answer: null };
+  /** From any window, as it opens and each time it comes on screen or goes off it: a window off screen, hidden or minimized, is sent no picture of its port viewers, and the latest of each at once as it comes back; one that shows no ports is left as it is. */
+  port_viewers_window_on_screen: { commandArguments: { is_on_screen: boolean }; answer: null };
   /** From the window that opened the port viewer: the runtime's `report_presentation` of one refresh of the display the window shows its picture on, the window the presenter; refused for a port viewer the window does not hold open, and in the runtime's own words. */
   report_port_viewer_presentation: { commandArguments: PortViewerPresentation; answer: { beat: BeatAsAPresenterFindsIt } };
   /** From a studio window or a popped-out view: follow `project`'s graph, each change the runtime pushes to it arriving on `tatolab-comp-graph-changed`; a project the runtime does not hold loaded is followed once it does. */

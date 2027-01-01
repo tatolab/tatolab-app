@@ -38,6 +38,17 @@ function aCanvasCountingItsResizes() {
   return { canvas, resizes: () => resizes, picturesPut };
 }
 
+/** The page the canvas is on, which tells its listeners as it goes off screen and comes back. */
+class PageThatGoesOffScreen extends EventTarget {
+  visibilityState = "visible";
+
+  becomes(visibilityState: "visible" | "hidden"): void {
+    this.visibilityState = visibilityState;
+    this.dispatchEvent(new Event("visibilitychange"));
+  }
+}
+
+let page = new PageThatGoesOffScreen();
 let animationFramesWaiting = new Map<number, FrameRequestCallback>();
 
 function runTheAnimationFrames(): void {
@@ -49,6 +60,8 @@ function runTheAnimationFrames(): void {
 beforeEach(() => {
   ImageDataCountingItsAllocations.allocations = 0;
   vi.stubGlobal("ImageData", ImageDataCountingItsAllocations);
+  page = new PageThatGoesOffScreen();
+  vi.stubGlobal("document", page);
   let nextRequest = 1;
   animationFramesWaiting = new Map();
   vi.stubGlobal("requestAnimationFrame", (callback: FrameRequestCallback) => {
@@ -136,6 +149,36 @@ test("a_port_faster_than_the_display_has_its_older_pictures_passed_over_each_cou
     [0, true],
   ]);
   expect(picturesPut).toHaveLength(1);
+});
+
+test("a_page_off_screen_holds_no_video_frame_its_latest_picture_drawn_as_it_goes_and_one_still_on_its_way_as_it_arrives", () => {
+  const { canvas } = aCanvasCountingItsResizes();
+  const drawn: string[] = [];
+  const pictureDrawn = new LatestPortViewerPictureDrawnEachAnimationFrame(canvas, (picture) => drawn.push(picture.format_wire_name));
+  const framesOpen = new Set<string>();
+  const handOver = (name: string) => {
+    framesOpen.add(name);
+    const videoFrame: VideoFrame = Object.assign(Object.create(null), { displayWidth: 1, displayHeight: 1, close: () => framesOpen.delete(name) });
+    pictureDrawn.drawOnTheNextAnimationFrame({ kind: "image_frame", video_frame: videoFrame, format_wire_name: name, picture: AN_8_BIT_PICTURE_NAMING_NONE, skipped_since_last_read: 0 });
+  };
+  handOver("first");
+  handOver("second");
+  expect(framesOpen).toEqual(new Set(["first", "second"]));
+
+  page.becomes("hidden");
+  expect(framesOpen).toEqual(new Set());
+  expect(drawn).toEqual(["second"]);
+  handOver("third");
+  expect(framesOpen).toEqual(new Set());
+  expect(drawn).toEqual(["second", "third"]);
+  expect(animationFramesWaiting.size).toBe(0);
+
+  page.becomes("visible");
+  handOver("fourth");
+  expect(drawn).toHaveLength(2);
+  runTheAnimationFrames();
+  expect(drawn).toEqual(["second", "third", "fourth"]);
+  expect(framesOpen).toEqual(new Set());
 });
 
 test("a_dropped_picture_is_never_drawn", () => {

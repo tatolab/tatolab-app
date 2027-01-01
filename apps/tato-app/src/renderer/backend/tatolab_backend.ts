@@ -383,6 +383,8 @@ export interface TatolabBackend {
   closePortViewer(portViewer: string): Promise<void>;
   /** Tell the app the `image_pixels` picture `portViewer` last sent has been read: a port viewer sends its next one only then. */
   tellTheAppPicturePixelsWereTaken(portViewer: string): Promise<void>;
+  /** Tell the app whether the window is on screen: the port viewers of one that is not are sent no picture, and the latest of each as it comes back. */
+  tellTheAppThePortViewersWindowIsOnScreen(isOnScreen: boolean): Promise<void>;
   /** Tell the runtime the display refreshed while the window showed `presentation.port_viewer`'s picture, resolving with whether such reports drive the project's beat and rejecting in the runtime's own words. */
   reportPortViewerPresentation(presentation: PortViewerPresentation): Promise<BeatAsAPresenterFindsIt>;
   /** Calls `listener` with each event of every port viewer the window opened; the returned function stops it. */

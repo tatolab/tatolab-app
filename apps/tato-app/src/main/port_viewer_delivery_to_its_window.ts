@@ -3,7 +3,8 @@
 // latest written meanwhile waits until the window has read it, and those it passes over are dropped. An
 // Image frame holds one of its node's output slots until the window lets go of it, so only a few are
 // with the window at a time: the latest written meanwhile waits until it lets go of one, and those it
-// passes over are released at once.
+// passes over are released at once. A window off screen is sent no picture: the latest waits until it
+// is shown again.
 
 import type { PortViewerEvent, PortViewerImageFrameFacts } from "../shared/tatolab_backend_contract.js";
 import { failedWith, type Result } from "./result.js";
@@ -12,7 +13,7 @@ import type { SharedTextureImportOfARuntimeViewerFrame } from "./runtime_viewer_
 
 type PicturePixels = Extract<PortViewerEvent, { kind: "image_pixels" }>;
 
-/** The most Image frames a window holds of one port viewer: the two `LatestPortViewerPictureDrawnEachAnimationFrame` keeps to draw, and the next, which has it let go of the older where it draws none, as a hidden page. */
+/** The most Image frames a window holds of one port viewer: the two `LatestPortViewerPictureDrawnEachAnimationFrame` keeps to draw, and the next, which has it let go of the older. */
 const MOST_IMAGE_FRAMES_WITH_THE_WINDOW = 3;
 
 /** An Image frame that waits until the window lets go of one before it. */
@@ -30,7 +31,17 @@ export class PortViewerDeliveryToItsWindow implements WindowShowingPortViewers {
   private imageFramesWithTheWindow = 0;
   private imageFrameWaiting: ImageFrameWaiting | null = null;
 
-  constructor(private readonly window: WindowShowingPortViewers) {}
+  constructor(
+    private readonly window: WindowShowingPortViewers,
+    private isTheWindowOnScreen = true,
+  ) {}
+
+  /** The window came on screen, which hands it the picture waiting, if any, or went off it. */
+  noticeTheWindowIsOnScreen(isOnScreen: boolean): void {
+    this.isTheWindowOnScreen = isOnScreen;
+    this.sendThePicturePixelsWaiting();
+    this.handOverTheImageFrameWaiting();
+  }
 
   sendTheWindowAPortViewerEvent(event: PortViewerEvent): void {
     this.letGoOfTheImageFrameWaiting();
@@ -40,7 +51,7 @@ export class PortViewerDeliveryToItsWindow implements WindowShowingPortViewers {
       this.window.sendTheWindowAPortViewerEvent(event);
       return;
     }
-    if (this.picturePixelsAreOnTheirWay) {
+    if (this.picturePixelsAreOnTheirWay || !this.isTheWindowOnScreen) {
       const passedOver = this.picturePixelsWaiting;
       this.picturePixelsWaiting = passedOver === null ? event : { ...event, skipped_since_last_read: event.skipped_since_last_read + passedOver.skipped_since_last_read + 1 };
       return;
@@ -51,7 +62,7 @@ export class PortViewerDeliveryToItsWindow implements WindowShowingPortViewers {
 
   sendTheWindowAnImageFrame(imageFrame: SharedTextureImportOfARuntimeViewerFrame, frameFacts: PortViewerImageFrameFacts, whenTheWindowLetsGo: () => void): Promise<Result<void, ImageFrameNotHandedOver>> {
     this.picturePixelsWaiting = null;
-    if (this.imageFramesWithTheWindow < MOST_IMAGE_FRAMES_WITH_THE_WINDOW) return this.handTheWindowTheImageFrame(imageFrame, frameFacts, whenTheWindowLetsGo);
+    if (this.theWindowTakesAnImageFrame()) return this.handTheWindowTheImageFrame(imageFrame, frameFacts, whenTheWindowLetsGo);
     const skippedWithTheOnePassedOver = this.imageFrameWaiting === null ? 0 : this.imageFrameWaiting.frameFacts.skipped_since_last_read + 1;
     this.letGoOfTheImageFrameWaiting();
     return new Promise((answer) => {
@@ -62,6 +73,12 @@ export class PortViewerDeliveryToItsWindow implements WindowShowingPortViewers {
         answer,
       };
     });
+  }
+
+  /** Let go of the picture waiting, if any, now that its port holds a newer one this is not handed. */
+  letGoOfThePictureWaiting(): void {
+    this.picturePixelsWaiting = null;
+    this.letGoOfTheImageFrameWaiting();
   }
 
   /** Release the Image frame waiting, if any, without handing it over: a newer picture or an event replaces it, or its viewer's reader closes, which takes the memory it names. */
@@ -78,16 +95,29 @@ export class PortViewerDeliveryToItsWindow implements WindowShowingPortViewers {
     return this.window.sendTheWindowAnImageFrame(imageFrame, frameFacts, () => {
       this.imageFramesWithTheWindow -= 1;
       whenTheWindowLetsGo();
-      const waiting = this.imageFrameWaiting;
-      if (waiting === null) return;
-      this.imageFrameWaiting = null;
-      void this.handTheWindowTheImageFrame(waiting.imageFrame, waiting.frameFacts, waiting.whenTheWindowLetsGo).then(waiting.answer);
+      this.handOverTheImageFrameWaiting();
     });
+  }
+
+  private theWindowTakesAnImageFrame(): boolean {
+    return this.isTheWindowOnScreen && this.imageFramesWithTheWindow < MOST_IMAGE_FRAMES_WITH_THE_WINDOW;
+  }
+
+  private handOverTheImageFrameWaiting(): void {
+    const waiting = this.imageFrameWaiting;
+    if (waiting === null || !this.theWindowTakesAnImageFrame()) return;
+    this.imageFrameWaiting = null;
+    void this.handTheWindowTheImageFrame(waiting.imageFrame, waiting.frameFacts, waiting.whenTheWindowLetsGo).then(waiting.answer);
   }
 
   /** The window has read the picture on its way: the one waiting, if any, follows. */
   noticePicturePixelsTaken(): void {
     this.picturePixelsAreOnTheirWay = false;
+    this.sendThePicturePixelsWaiting();
+  }
+
+  private sendThePicturePixelsWaiting(): void {
+    if (this.picturePixelsAreOnTheirWay || !this.isTheWindowOnScreen) return;
     const waiting = this.picturePixelsWaiting;
     this.picturePixelsWaiting = null;
     if (waiting !== null) this.sendTheWindowAPortViewerEvent(waiting);

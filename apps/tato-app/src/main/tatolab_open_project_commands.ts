@@ -164,6 +164,9 @@ class PortViewerNotOpened extends Data.TaggedError("PortViewerNotOpened")<{ read
 /** The runtime did not take a window's report of its display's refresh, or the window holds no such port viewer open. */
 class PortViewerPresentationNotReported extends Data.TaggedError("PortViewerPresentationNotReported")<{ readonly words: string }> {}
 
+/** `port_viewers_window_on_screen`'s arguments. */
+const PortViewersWindowOnScreenArguments = Schema.Struct({ is_on_screen: Schema.Boolean });
+
 /** `report_port_viewer_presentation`'s arguments. */
 const PortViewerPresentationArguments = Schema.Struct({ port_viewer: Schema.String, sequence: Schema.Int, presented_at_ns: Schema.Int, sent_at_ns: Schema.Int });
 
@@ -201,6 +204,7 @@ type OpenProjectCommandName =
   | "open_port_viewer"
   | "close_port_viewer"
   | "port_viewer_picture_pixels_taken"
+  | "port_viewers_window_on_screen"
   | "report_port_viewer_presentation";
 
 /** The handlers of a studio window's commands on its open project: its files, transactions, assets, its time, views, pop-outs, language servers and port viewers, over `sharedState`, the converted ones run on `studioRuntime`. */
@@ -330,6 +334,13 @@ export function openProjectCommandHandlersOf(
       if (windowShowingPortViewers !== null) sharedState.runtimePortViewers.noticePicturePixelsTaken(portViewer.value, windowShowingPortViewers);
       return { ok: true, value: null };
     },
+    port_viewers_window_on_screen: windowCommand(studioRuntime, "port_viewers_window_on_screen", PortViewersWindowOnScreenArguments, ({ is_on_screen: isOnScreen }, commandFromWindow) =>
+      Effect.sync(() => {
+        const windowShowingPortViewers = sharedState.appWindows.windowShowingPortViewersWithContents(commandFromWindow.windowContentsId);
+        if (windowShowingPortViewers !== null) sharedState.runtimePortViewers.noticeAWindowIsOnScreen(windowShowingPortViewers, isOnScreen);
+        return null;
+      }),
+    ),
     report_port_viewer_presentation: windowCommand(studioRuntime, "report_port_viewer_presentation", PortViewerPresentationArguments, (presentation, commandFromWindow) =>
       Effect.suspend((): Effect.Effect<{ beat: BeatAsAPresenterFindsIt }, CommandRefused | PortViewerPresentationNotReported> => {
         const { windowContentsId } = commandFromWindow;

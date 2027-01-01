@@ -192,6 +192,8 @@ export function mountTatolabWindow(
   onTatolabWindowVisibilityChanged((isVisible) => projectAssetReadings.setReadingAllowed(isVisible));
   const pythonLanguageServerConnections = new PythonLanguageServerConnections(backend);
   const portViewerConnections = new PortViewerConnections(backend, REFRESHES_OF_THIS_DOCUMENTS_DISPLAY);
+  portViewerConnections.tellTheAppTheWindowIsOnScreen(isTatolabWindowVisible());
+  onTatolabWindowVisibilityChanged((isVisible) => portViewerConnections.tellTheAppTheWindowIsOnScreen(isVisible));
   const studioWindowModel = new StudioWindowModel(new StudioLayoutKeptInStorage(tatolabWindowLocalStorage()));
   const readTheOpenProjectFolder = () => {
     const openProject = studioWindowModel.openProject.readLatest();
