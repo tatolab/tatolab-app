@@ -1,6 +1,6 @@
 import { cn } from "cn";
 import type { LatePictureOfARecording, PerformanceRecordingLatePictures, PerformanceRecordingPart, RanBeforeALatePicture } from "@tatolab/tato-app-view-sdk/studio_readings";
-import { Fragment, memo } from "react";
+import { Fragment, memo, useLayoutEffect, useMemo } from "react";
 import { countWords, durationWords, momentWords, TICK_LABELS } from "./recorded_words";
 import { useRowsSteppedThrough } from "./rows_stepped_through";
 import { stretchBetween, type StretchInView } from "./stretch_in_view";
@@ -13,7 +13,7 @@ const AS_FINE_AS_NS = 10_000_000;
 const COLUMNS: readonly { heading: string; explanation: string; figure: (picture: LatePictureOfARecording) => number | null }[] = [
   { heading: "Gap", explanation: "How long after the picture before it was finished", figure: (picture) => picture.gap_ns },
   { heading: "Nodes ran", explanation: "How much of the gap at least one node was running for", figure: (picture) => picture.nodes_ran_for_ns },
-  { heading: "Processor time", explanation: "The processor time of the runs that ended in the gap, each run whole", figure: (picture) => picture.processor_time_of_the_runs_that_ended_ns },
+  { heading: "Processor time", explanation: "The processor time of the runs that ended in the gap, each run whole, so it can be more than the gap", figure: (picture) => picture.processor_time_of_the_runs_that_ended_ns },
   { heading: "Graphics card", explanation: "How much of the gap the graphics card was running passes of the project for", figure: (picture) => picture.graphics_card_ran_passes_for_ns },
   { heading: "Waited for card", explanation: "How much of the gap a thread was waiting for the graphics card", figure: (picture) => picture.waited_on_the_graphics_card_for_ns },
   { heading: "Shaders", explanation: "How much of the gap a shader was being compiled for", figure: (picture) => picture.shaders_compiled_for_ns },
@@ -25,6 +25,7 @@ function WhatIsLate({ late }: { late: PerformanceRecordingLatePictures }) {
   return (
     <p className="sticky left-0 w-fit px-3 py-1.5 text-2xs text-fg-3 tabular-nums" data-recording-what-is-late="">
       {howMany} of the {countWords(late.picture_count)} pictures of {late.node} in the whole recording finished more than {durationWords(late.late_after_ns)} after the one before. The median is {durationWords(late.median_gap_ns)}.
+      {late.late_picture_count > 0 && " Processor time is that of the runs that ended in the gap, each run whole."}
     </p>
   );
 }
@@ -50,6 +51,14 @@ function RanTheLongest({ ran }: { ran: readonly RanBeforeALatePicture[] }) {
 export const LatePicturesTable = memo(function LatePicturesTable({ late, lastedNs, stretch, onGapChosen }: { late: PerformanceRecordingLatePictures; lastedNs: number; stretch: PerformanceRecordingPart | null; onGapChosen: (gap: StretchInView) => void }) {
   const { late_pictures: pictures } = late;
   const { bodyRef, tabIndexOf, stopAt, answerTheKey } = useRowsSteppedThrough(pictures.length);
+  const gaps = useMemo(() => pictures.map((picture) => stretchBetween(picture.finished_after_ns - picture.gap_ns, picture.finished_after_ns, lastedNs)), [pictures, lastedNs]);
+  const placeOfTheChosen = stretch === null ? -1 : gaps.findIndex((gap) => gap.from_ns === stretch.from_ns && gap.to_ns === stretch.to_ns);
+  // What was under the one chosen before is gone, which moves the rows after it up.
+  useLayoutEffect(() => {
+    const row = bodyRef.current?.querySelector(`[data-recording-late-picture="${placeOfTheChosen}"]`);
+    row?.nextElementSibling?.scrollIntoView({ block: "nearest" });
+    row?.scrollIntoView({ block: "nearest" });
+  }, [bodyRef, placeOfTheChosen]);
   if (late.picture_count < 2) return <p className="px-3 py-2.5 text-2xs text-fg-3">Fewer than two pictures were finished, so there is no gap between them.</p>;
   return (
     <>
@@ -73,20 +82,20 @@ export const LatePicturesTable = memo(function LatePicturesTable({ late, lastedN
           </thead>
           <tbody ref={bodyRef}>
             {pictures.map((picture, place) => {
-              const gap = stretchBetween(picture.finished_after_ns - picture.gap_ns, picture.finished_after_ns, lastedNs);
-              const isTheChosen = stretch !== null && stretch.from_ns === gap.from_ns && stretch.to_ns === gap.to_ns;
+              const isTheChosen = place === placeOfTheChosen;
               return (
                 <Fragment key={place}>
                   <tr
-                    className={cn("cursor-default border-t border-line text-fg-2", isTheChosen ? "bg-selected" : "hover:bg-hover")}
+                    className={cn("scroll-mt-7 cursor-default border-t border-line text-fg-2", isTheChosen ? "bg-selected" : "hover:bg-hover")}
                     onClick={() => {
                       stopAt(place);
-                      onGapChosen(gap);
+                      const gap = gaps[place];
+                      if (gap !== undefined) onGapChosen(gap);
                     }}
                     data-recording-late-picture={place}
                   >
                     <td className="truncate py-1 pr-2 pl-3">
-                      <button type="button" aria-current={isTheChosen || undefined} tabIndex={tabIndexOf(place)} onKeyDown={(keyboardEvent) => answerTheKey(keyboardEvent, place)} className="text-left text-fg tabular-nums outline-none focus-visible:ring-1 focus-visible:ring-ring">
+                      <button type="button" aria-current={isTheChosen || undefined} aria-expanded={isTheChosen} tabIndex={tabIndexOf(place)} onKeyDown={(keyboardEvent) => answerTheKey(keyboardEvent, place)} className="text-left text-fg tabular-nums outline-none focus-visible:ring-1 focus-visible:ring-ring">
                         {picture.tick === null ? "On no tick" : `${TICK_LABELS[picture.tick.counts]} ${countWords(picture.tick.index)}`}
                       </button>
                     </td>

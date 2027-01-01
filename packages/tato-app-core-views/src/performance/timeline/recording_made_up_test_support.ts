@@ -24,6 +24,7 @@ const ROWS: RowOfARecording[] = [
   { name: "memory and disk", kind: "processes_of_the_project", under: 0 },
   { name: "runtime, every project", kind: "process", under: 12 },
   { name: "memory, GB", kind: "figure_of_a_process", under: 13 },
+  { name: "Compositor", kind: "node", under: 0 },
 ];
 const NAMES = ["Scene Render", "render", "upload", "Before the cue", "events lost", "core 5", "waiting for a core", "not seen"];
 

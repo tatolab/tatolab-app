@@ -15,9 +15,9 @@ beforeEach(() => {
   vi.stubGlobal(
     "ResizeObserver",
     class {
-      constructor(private readonly measure: () => void) {}
+      constructor(private readonly measure: (entries: never[]) => void) {}
       observe(): void {
-        this.measure();
+        this.measure([]);
       }
       disconnect(): void {}
     },
@@ -44,11 +44,11 @@ async function opened(refusalOfAStretch: string | null = null, refusalOfABlock: 
       if (refusalOfAStretch !== null && stretch.to_ns !== null) return { kind: "not_read", because: refusalOfAStretch };
       return { kind: "read", read: recordingMadeUp(stretch.from_ns, stretch.to_ns ?? LASTED_NS, runsStandFor) };
     },
-    readThePicturesOfAPerformanceRecording: async (_recording: string, row: number | null) => (picturesOf.push(row), { kind: "read", read: picturesMadeUp() }),
+    readThePicturesOfAPerformanceRecording: async (_recording: string, row: number | null) => (picturesOf.push(row), { kind: "read", read: { ...picturesMadeUp(), row: row ?? 1 } }),
     readABlockOfAPerformanceRecording: async (_recording: string, block: PerformanceRecordingBlockAsked) => (blocksAsked.push(block), refusalOfABlock === null ? { kind: "read", read: { ...blockMadeUp(block), graphics_work: workOfTheBlock } } : { kind: "not_read", because: refusalOfABlock }),
     readTheTotalsOfAPerformanceRecording: async (_recording: string, part: PerformanceRecordingPart) => (partsTotaled.push(part), { kind: "read", read: totals }),
     readTheLogLinesOfAPerformanceRecording: async (_recording: string, part: PerformanceRecordingPart) => (partsWhoseLogWasRead.push(part), { kind: "read", read: logLinesMadeUp() }),
-    readTheLatePicturesOfAPerformanceRecording: async (_recording: string, row: number | null) => (latePicturesOf.push(row), { kind: "read", read: latePicturesMadeUp() }),
+    readTheLatePicturesOfAPerformanceRecording: async (_recording: string, row: number | null) => (latePicturesOf.push(row), { kind: "read", read: row === 1 ? latePicturesMadeUp() : { ...latePicturesMadeUp(), node: "Compositor", late_picture_count: 0, late_pictures: [] } }),
     findABlockOfAPerformanceRecording: async (_recording: string, search: PerformanceRecordingSearch) => (searches.push(search), search.words === "refuse" || search.number === 11 ? { kind: "not_read", because: "the recording was deleted" } : { kind: "read", read: foundInTheOneMadeUp(search) }),
   };
   const connection: TatoAppViewConnection = new Proxy(Object.create(null), { get: (_target, property) => Reflect.get(answers, property) });
@@ -348,7 +348,7 @@ test("the late pictures say what counts as late, and choosing one shows its gap 
   const { latePicturesOf, partsTotaled } = await opened();
   await chooseTheTab("Late pictures");
   expect(latePicturesOf).toEqual([1]);
-  expect(document.querySelector("[data-recording-what-is-late]")?.textContent).toBe("3 of the 9 pictures of Scene Render in the whole recording finished more than 15 ms after the one before. The median is 10 ms.");
+  expect(document.querySelector("[data-recording-what-is-late]")?.textContent).toBe("3 of the 9 pictures of Scene Render in the whole recording finished more than 15 ms after the one before. The median is 10 ms. Processor time is that of the runs that ended in the gap, each run whole.");
   const cells = () => [...document.querySelectorAll("[data-recording-late-picture]")].map((row) => [...row.querySelectorAll("td")].map((cell) => cell.textContent));
   expect(cells()).toEqual([
     ["Tick 504", "0.0460 s", "20 ms", "8 ms", "7 ms", "12 ms", "3 ms", "0 ns"],
@@ -368,6 +368,16 @@ test("the late pictures say what counts as late, and choosing one shows its gap 
   expect(partsTotaled).toEqual([{ from_ns: 26 * MS, to_ns: 46 * MS }]);
   await chooseTheTab("Late pictures");
   expect(latePicturesOf).toEqual([1]);
+});
+
+test("the late pictures are those of the node chosen for the time between pictures", async () => {
+  const { latePicturesOf } = await opened();
+  await chooseTheTab("Late pictures");
+  await act(async () => fireEvent.click(screen.getByRole("button", { name: "Pictures of: Scene Render" })));
+  await act(async () => fireEvent.click(screen.getByRole("menuitemradio", { name: "Compositor" })));
+  expect(latePicturesOf).toEqual([1, 15]);
+  expect(document.querySelector("[data-recording-what-is-late]")?.textContent).toBe("None of the 9 pictures of Compositor in the whole recording finished more than 15 ms after the one before. The median is 10 ms.");
+  expect(document.querySelector("[data-recording-late-pictures]")).toBeNull();
 });
 
 const find = async (words: string) => {
