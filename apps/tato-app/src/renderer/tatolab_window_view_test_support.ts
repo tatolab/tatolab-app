@@ -1,4 +1,5 @@
 import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { createRoot, type Root } from "react-dom/client";
 import { expect, vi } from "vitest";
 import type { NodeTypeDescription, SystemMenuBarMenu, TatolabStatus } from "../shared/tatolab_backend_contract";
 import { nodeUiElementTag } from "@tatolab/tato-app-view-sdk/node_ui_host";
@@ -13,6 +14,9 @@ import { drawTheCoreViewsInTheirFrames } from "./view_host/fake_core_view_frames
 
 /** Stops drawing the core views of the window mounted last, unmounting each. */
 let stopDrawingTheCoreViews: () => void = () => undefined;
+
+/** The windows mounted since the last clean-up. */
+const windowsMounted: Root[] = [];
 
 /** The keydown listeners, and the load listeners that hand a view's frame one, each mounted window added to the document, removed after each test so a window from an earlier test never answers a shortcut. */
 const documentShortcutListenersAdded: { eventName: string; listener: EventListenerOrEventListenerObject; options?: boolean | AddEventListenerOptions }[] = [];
@@ -31,11 +35,12 @@ export async function hideTheWindowsOfEarlierTestsAndLetTheirReadsSettle(): Prom
   Reflect.deleteProperty(document, "visibilityState");
 }
 
-/** Hides the windows the test that just ended mounted, lets their reads settle and clears what they left on the page. */
+/** Hides the windows the test that just ended mounted, lets their reads settle, unmounts them, as a timer one left running would fire after the page is gone, and clears what they left on the page. */
 export async function cleanUpTheWindowsOfEarlierTests(): Promise<void> {
   await hideTheWindowsOfEarlierTestsAndLetTheirReadsSettle();
   removeTheKeydownListenersOfEarlierWindows();
   stopDrawingTheCoreViews();
+  await act(async () => windowsMounted.splice(0).forEach((root) => root.unmount()));
   vi.unstubAllGlobals();
   document.body.replaceChildren();
   localStorage.clear();
@@ -56,6 +61,8 @@ export async function mountedWindowOverTheMock(pageQuery: string, backendChanges
   const backend: TatolabBackend = { ...createMockTatolabBackend(readMockTatolabOptions(new URLSearchParams(pageQuery))), ...backendChanges };
   const rootElement = document.createElement("div");
   document.body.append(rootElement);
+  const root = createRoot(rootElement);
+  windowsMounted.push(root);
   stopDrawingTheCoreViews();
   stopDrawingTheCoreViews = drawTheCoreViewsInTheirFrames();
   let showTatolabStatus: ((status: TatolabStatus) => void) | null = null;
@@ -66,7 +73,7 @@ export async function mountedWindowOverTheMock(pageQuery: string, backendChanges
     EventTarget.prototype.addEventListener.call(document, eventName, listener, options);
   });
   await act(async () => {
-    showTatolabStatus = mountTatolabWindow(rootElement, backend, firstStatus.platform, onTheFirstStatusDrawn);
+    showTatolabStatus = mountTatolabWindow(root, backend, firstStatus.platform, onTheFirstStatusDrawn);
     showTatolabStatus(firstStatus);
   });
   const showStatusAsTheBackendWould = (status: TatolabStatus) => act(() => showTatolabStatus?.(status));

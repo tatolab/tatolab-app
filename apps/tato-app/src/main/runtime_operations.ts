@@ -83,7 +83,7 @@ import {
   projectActionDescriptionFromTheDescribeProjectActionToolResult,
 } from "./project_action_description.js";
 import { queuedProjectActionFromTheToolResult, compAssetChangeFromTheToolResult, type CompAssetChange } from "./comp_changes_on_the_wire.js";
-import { authorOnTheWire, controlOperationReadWith, RuntimeControl, type CompareRecordingsToolResult, type FindRecordedBlockToolResult, type ListRecordedLogLinesToolResult, type ReadRecordedBlockToolResult, type ReadRecordingPicturesToolResult, type ReadRecordingStretchToolResult, type TotalRecordedBlocksToolResult } from "./tatolab_runtime_control_operation_call.js";
+import { authorOnTheWire, controlOperationReadWith, RuntimeControl, type CompareRecordingsToolResult, type FindRecordedBlockToolResult, type ListLatePicturesToolResult, type ListRecordedLogLinesToolResult, type ReadRecordedBlockToolResult, type ReadRecordingPicturesToolResult, type ReadRecordingStretchToolResult, type TotalRecordedBlocksToolResult } from "./tatolab_runtime_control_operation_call.js";
 
 /**
  * `GET requestTarget`'s body, from a `200`, read with `readTheBody`; any other status refused in the runtime's own words, and a body
@@ -199,6 +199,14 @@ export function readTheTotalsOfAPerformanceRecording(recording: string, { from_n
 /** The lines of the project's log written on a part of the performance recording `recording`, the runtime's `list_recorded_log_lines` answer passed on as the contract types it. */
 export function readTheLogLinesOfAPerformanceRecording(recording: string, { from_ns, to_ns }: PerformanceRecordingPart): Effect.Effect<ListRecordedLogLinesToolResult, RuntimeControlFailure, RuntimeControl> {
   return RuntimeControl.use((runtimeControl) => runtimeControl.call("list_recorded_log_lines", { recording_id: recording, from_ns, to_ns, at_most: MOST_ANSWERED_OF_A_RECORDING }));
+}
+
+/** The most late pictures of a recording the runtime is asked for, the longest gaps first: more than a person goes through one by one, and it works out what ran in each. */
+const MOST_LATE_PICTURES = 200;
+
+/** The late pictures of the node of `row` in the performance recording `recording`, late as the runtime takes it by itself, its `list_late_pictures` answer passed on as the contract types it. */
+export function readTheLatePicturesOfAPerformanceRecording(recording: string, row: number | null): Effect.Effect<ListLatePicturesToolResult, RuntimeControlFailure, RuntimeControl> {
+  return RuntimeControl.use((runtimeControl) => runtimeControl.call("list_late_pictures", { recording_id: recording, row, at_most: MOST_LATE_PICTURES }));
 }
 
 /** One block of the performance recording `recording` by its name, the runtime's `find_recorded_block` answer passed on as the contract types it. */

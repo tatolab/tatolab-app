@@ -1,6 +1,6 @@
 // What a test's host answers of a performance recording.
 
-import type { FoundInAPerformanceRecording, PerformanceRecordingBlock, PerformanceRecordingLogLines, PerformanceRecordingPart, PerformanceRecordingPictures, PerformanceRecordingSearch, PerformanceRecordingStretch, PerformanceRecordingTotals, PerformanceRecordingsCompared } from "@tatolab/tato-app-view-sdk/studio_readings";
+import type { FoundInAPerformanceRecording, PerformanceRecordingBlock, PerformanceRecordingLatePictures, PerformanceRecordingLogLines, PerformanceRecordingPart, PerformanceRecordingPictures, PerformanceRecordingSearch, PerformanceRecordingStretch, PerformanceRecordingTotals, PerformanceRecordingsCompared } from "@tatolab/tato-app-view-sdk/studio_readings";
 
 /** A stretch from `fromNs` of a recording with nothing on it but its project's row. */
 export function anEmptyStretchFrom(fromNs: number): PerformanceRecordingStretch {
@@ -76,6 +76,11 @@ export function theTwoCompared(a: string, b: string): PerformanceRecordingsCompa
 /** The one log line of a part, written as it begins. */
 export function logLinesOfThePart({ from_ns }: PerformanceRecordingPart): PerformanceRecordingLogLines {
   return { log_lines: [{ written_after_ns: from_ns, level: "warn", words: "late by 3 ms", node: null, row: 2 }], more: false };
+}
+
+/** The late pictures of a node named for its row: none of its two. */
+export function noLatePicturesOfTheRow(row: number | null): PerformanceRecordingLatePictures {
+  return { node: `row ${row ?? "that finishes last"}`, picture_count: 2, median_gap_ns: 16, late_after_ns: 24, late_picture_count: 0, late_pictures: [] };
 }
 
 /** The one block a search finds, named by its words where it was looked for. */

@@ -6,20 +6,22 @@ import type { PerformanceRecordingPart, PerformanceRecordingReading, RecordedLog
 import { X } from "lucide-react";
 import { useCallback, useId, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { FlameGraph } from "./flame_graph";
+import { LatePicturesTable } from "./late_pictures_table";
 import { LogLinesTable } from "./log_lines_table";
 import { usePartRead } from "./part_reading";
 import { durationWords, momentWords } from "./recorded_words";
-import { lengthOfTheStretch } from "./stretch_in_view";
+import { lengthOfTheStretch, type StretchInView } from "./stretch_in_view";
 import type { ChosenBlock } from "./timeline_painting";
 import { TotalsTable, type WhatTotalsShow } from "./totals_table";
 
-/** What the panel under a timeline shows: the block chosen, or what a stretch of the recording holds. */
-export type RecordingPanelTab = "block" | "totals" | "flame_graph" | "log_lines";
+/** What the panel under a timeline shows: the block chosen, what a stretch of the recording holds, or the late pictures of all of it. */
+export type RecordingPanelTab = "block" | "totals" | "flame_graph" | "late_pictures" | "log_lines";
 
 const TABS: readonly { tab: RecordingPanelTab; label: string }[] = [
   { tab: "block", label: "Selection" },
   { tab: "totals", label: "Totals" },
   { tab: "flame_graph", label: "Flame graph" },
+  { tab: "late_pictures", label: "Late pictures" },
   { tab: "log_lines", label: "Logs" },
 ];
 
@@ -68,11 +70,12 @@ function PartHeld<What>({ reading, whatItIs, children }: { reading: PerformanceR
   );
 }
 
-/** The tabs under a recording's timeline: the block chosen, then what the stretch chosen holds, or the whole recording while none is. */
+/** The tabs under a recording's timeline: the block chosen, then what the stretch chosen holds, or the whole recording while none is, and its late pictures. */
 export function RecordingPanel({
   connection,
   recording,
   lastedNs,
+  picturesOfRow,
   stretch,
   tab,
   blockPanel,
@@ -80,10 +83,13 @@ export function RecordingPanel({
   onTabChosen,
   onWholeRecordingChosen,
   onLogLineChosen,
+  onGapChosen,
 }: {
   connection: TatoAppViewConnection;
   recording: string;
   lastedNs: number;
+  /** The row of the node whose late pictures are listed; `null` for the one that finishes last. */
+  picturesOfRow: number | null;
   /** The stretch chosen; `null` for the whole recording. */
   stretch: PerformanceRecordingPart | null;
   tab: RecordingPanelTab;
@@ -93,6 +99,8 @@ export function RecordingPanel({
   onTabChosen: (tab: RecordingPanelTab) => void;
   onWholeRecordingChosen: () => void;
   onLogLineChosen: (line: RecordedLogLine) => void;
+  /** Told the gap before the late picture chosen. */
+  onGapChosen: (gap: StretchInView) => void;
 }) {
   const panelId = useId();
   // Held here, as the table is drawn anew for each stretch chosen.
@@ -108,6 +116,11 @@ export function RecordingPanel({
     useCallback((asked: PerformanceRecordingPart) => connection.readTheLogLinesOfAPerformanceRecording(recording, asked), [connection, recording]),
     part,
     tab === "log_lines",
+  );
+  const latePictures = usePartRead(
+    useCallback((asked: { row: number | null }) => connection.readTheLatePicturesOfAPerformanceRecording(recording, asked.row), [connection, recording]),
+    useMemo(() => ({ row: picturesOfRow }), [picturesOfRow]),
+    tab === "late_pictures",
   );
   return (
     <>
@@ -128,6 +141,11 @@ export function RecordingPanel({
         {tab === "flame_graph" && (
           <PartHeld reading={totals} whatItIs="These totals">
             {(read) => <FlameGraph totals={read} />}
+          </PartHeld>
+        )}
+        {tab === "late_pictures" && (
+          <PartHeld reading={latePictures} whatItIs="The late pictures">
+            {(read) => <LatePicturesTable late={read} lastedNs={lastedNs} stretch={stretch} onGapChosen={onGapChosen} />}
           </PartHeld>
         )}
         {tab === "log_lines" && (

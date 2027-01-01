@@ -2,7 +2,7 @@
 // pictures on a beat of 10 ms, a value it reported, a marker, a stretch where events were lost, and the clock of
 // the graphics card.
 
-import type { FoundInAPerformanceRecording, PerformanceRecordingBlock, PerformanceRecordingBlockAsked, PerformanceRecordingLogLines, PerformanceRecordingPictures, PerformanceRecordingSearch, PerformanceRecordingStretch, PerformanceRecordingTotals, RowOfARecording, TotalOfRecordedBlocks, WorkOfAGraphicsPass } from "@tatolab/tato-app-view-sdk/studio_readings";
+import type { FoundInAPerformanceRecording, PerformanceRecordingBlock, PerformanceRecordingBlockAsked, PerformanceRecordingLatePictures, PerformanceRecordingLogLines, PerformanceRecordingPictures, PerformanceRecordingSearch, PerformanceRecordingStretch, PerformanceRecordingTotals, RowOfARecording, TotalOfRecordedBlocks, WorkOfAGraphicsPass } from "@tatolab/tato-app-view-sdk/studio_readings";
 import { MARK_OF_A_BLOCK_THAT_RAISED, MARK_OF_A_POINT } from "@tatolab/tato-app-view-sdk/studio_readings";
 
 export const MS = 1_000_000;
@@ -24,6 +24,7 @@ const ROWS: RowOfARecording[] = [
   { name: "memory and disk", kind: "processes_of_the_project", under: 0 },
   { name: "runtime, every project", kind: "process", under: 12 },
   { name: "memory, GB", kind: "figure_of_a_process", under: 13 },
+  { name: "Compositor", kind: "node", under: 0 },
 ];
 const NAMES = ["Scene Render", "render", "upload", "Before the cue", "events lost", "core 5", "waiting for a core", "not seen"];
 
@@ -169,6 +170,32 @@ export function logLinesMadeUp(): PerformanceRecordingLogLines {
       { written_after_ns: 70 * MS, level: "warn", words: "late by 3 ms", node: "Scene Render", row: 3 },
     ],
     more: true,
+  };
+}
+
+/** The late pictures of the recording made up: the one of tick 504, two ticks after the one before, in whose gap a step ran twice, and one of no tick that says no processor time. */
+export function latePicturesMadeUp(): PerformanceRecordingLatePictures {
+  const times = { nodes_ran_for_ns: 8 * MS, graphics_card_ran_passes_for_ns: 12 * MS, waited_on_the_graphics_card_for_ns: 3 * MS, shaders_compiled_for_ns: 0 };
+  return {
+    node: "Scene Render",
+    picture_count: 9,
+    median_gap_ns: 10 * MS,
+    late_after_ns: 15 * MS,
+    late_picture_count: 3,
+    late_pictures: [
+      {
+        ...times,
+        finished_after_ns: 46 * MS,
+        gap_ns: 20 * MS,
+        tick: { index: 504, counts: "beat" },
+        processor_time_of_the_runs_that_ended_ns: 7 * MS,
+        ran_the_longest: [
+          { name: "Bloom", kind: "graphics_passes", node: "Scene Render", block_count: 2, lasted_ns_in_all: 12 * MS },
+          { name: "Scene Render", kind: "node", node: "Scene Render", block_count: 1, lasted_ns_in_all: 8 * MS },
+        ],
+      },
+      { ...times, finished_after_ns: 96 * MS, gap_ns: 16 * MS, tick: null, processor_time_of_the_runs_that_ended_ns: null, ran_the_longest: [] },
+    ],
   };
 }
 

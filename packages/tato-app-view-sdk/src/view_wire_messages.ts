@@ -16,6 +16,7 @@ import type {
   PerformanceRecordingBlock,
   PerformanceRecordingBlockAsked,
   FoundInAPerformanceRecording,
+  PerformanceRecordingLatePictures,
   PerformanceRecordingLogLines,
   PerformanceRecordingPart,
   FinishedPicturesReading,
@@ -232,6 +233,7 @@ export type ViewAsk =
   | { kind: "read_the_totals_of_a_performance_recording"; recording: string; part: PerformanceRecordingPart }
   /** The lines of the project's log written on the part `part` of the performance recording `recording`, through the runtime's `list_recorded_log_lines`. */
   | { kind: "read_the_log_lines_of_a_performance_recording"; recording: string; part: PerformanceRecordingPart }
+  | { kind: "read_the_late_pictures_of_a_performance_recording"; recording: string; row: number | null }
   | { kind: "find_a_block_of_a_performance_recording"; recording: string; search: PerformanceRecordingSearch }
   /** The performance recordings `a` and `b` beside each other, by their ids, through the runtime's `compare_recordings`. */
   | { kind: "compare_two_performance_recordings"; a: string; b: string }
@@ -333,6 +335,7 @@ export type ViewAskAnswer =
   | { kind: "performance_recording_block_read"; block: PerformanceRecordingBlock }
   | { kind: "performance_recording_totals_read"; totals: PerformanceRecordingTotals }
   | { kind: "performance_recording_log_lines_read"; log_lines: PerformanceRecordingLogLines }
+  | { kind: "performance_recording_late_pictures_read"; late_pictures: PerformanceRecordingLatePictures }
   | { kind: "performance_recording_searched"; found: FoundInAPerformanceRecording }
   | { kind: "performance_recordings_compared"; compared: PerformanceRecordingsCompared }
   | { kind: "project_tick_read"; project_tick: ProjectTick }

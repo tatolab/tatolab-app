@@ -9,6 +9,8 @@ import {
   type KindOfARecordedRow,
   type PerformanceRecordingBlock,
   type PerformanceRecordingBlockAsked,
+  type LatePictureOfARecording,
+  type PerformanceRecordingLatePictures,
   type PerformanceRecordingLogLines,
   type PerformanceRecordingPart,
   type PerformanceRecordingPictures,
@@ -50,6 +52,7 @@ export interface MockPerformanceRecordingContents {
   blockOf(asked: PerformanceRecordingBlockAsked): PerformanceRecordingBlock;
   totalsOf(part: PerformanceRecordingPart): PerformanceRecordingTotals;
   logLinesOf(part: PerformanceRecordingPart): PerformanceRecordingLogLines;
+  latePicturesOf(row: number | null): PerformanceRecordingLatePictures;
   foundBy(search: PerformanceRecordingSearch): FoundInAPerformanceRecording;
 }
 
@@ -315,6 +318,53 @@ function logLinesOfThePart({ rows, blocks }: MockRecordingMadeUp, part: Performa
   };
 }
 
+/** How long at least one outermost block of a row of `kinds` was running in `gap`. */
+function timeAnyRan({ rows, blocks }: MockRecordingMadeUp, gap: PerformanceRecordingPart, kinds: readonly KindOfARecordedRow[]): number {
+  let [ran, until] = [0, gap.from_ns];
+  for (const block of blocks.filter(({ row, depth }) => depth === 0 && kinds.includes(rows[row]?.kind ?? "project")).sort((one, other) => one.from - other.from)) {
+    const from = Math.max(block.from, until);
+    const to = Math.min(block.from + block.lasted, gap.to_ns);
+    if (to <= from) continue;
+    ran += to - from;
+    until = to;
+  }
+  return ran;
+}
+
+/** The pictures of `pictures` that came later than one and a half times the median gap, as the runtime takes it. */
+function latePicturesAmong(recording: MockRecordingMadeUp, pictures: PerformanceRecordingPictures): PerformanceRecordingLatePictures {
+  const finished = [...pictures.finished_after_ns];
+  const gaps = finished.slice(1).map((at, index) => ({ from_ns: finished[index] ?? 0, to_ns: at, tick: pictures.picture_tick[index + 1] ?? 0 }));
+  const lengthOf = (gap: PerformanceRecordingPart) => gap.to_ns - gap.from_ns;
+  const sorted = gaps.map(lengthOf).sort((one, other) => one - other);
+  const median = sorted[Math.floor((sorted.length - 1) / 2)] ?? 0;
+  const late = gaps.filter((gap) => lengthOf(gap) > 1.5 * median).sort((one, other) => lengthOf(other) - lengthOf(one));
+  return {
+    node: recording.rows[pictures.row ?? 0]?.name ?? null,
+    picture_count: finished.length,
+    median_gap_ns: median,
+    late_after_ns: 1.5 * median,
+    late_picture_count: late.length,
+    late_pictures: late.map((gap): LatePictureOfARecording => {
+      const nodesRan = timeAnyRan(recording, gap, ["node"]);
+      return {
+        finished_after_ns: gap.to_ns,
+        gap_ns: lengthOf(gap),
+        tick: { index: gap.tick, counts: "beat" },
+        nodes_ran_for_ns: nodesRan,
+        processor_time_of_the_runs_that_ended_ns: Math.round(nodesRan * 0.4),
+        graphics_card_ran_passes_for_ns: timeAnyRan(recording, gap, ["graphics_passes"]),
+        waited_on_the_graphics_card_for_ns: 0,
+        shaders_compiled_for_ns: 0,
+        ran_the_longest: totalsOfThePart(recording, gap)
+          .totals.filter(({ inside_of }) => inside_of === null)
+          .slice(0, 8)
+          .map(({ name, kind, node, block_count, lasted_ns_in_all }) => ({ name, kind, node, block_count, lasted_ns_in_all })),
+      };
+    }),
+  };
+}
+
 function foundInTheRecording({ blocks }: MockRecordingMadeUp, { words, number, from_ns }: PerformanceRecordingSearch): FoundInAPerformanceRecording {
   const found = blocks.filter(({ name }) => name.toLowerCase().includes(words.toLowerCase())).sort((one, other) => one.from - other.from);
   const place = number === null ? Math.max(found.findIndex(({ from }) => from >= from_ns), 0) : number - 1;
@@ -384,6 +434,26 @@ export function mockPerformanceRecordingContentsOf(recordedForMs: number, events
   const { recording, compositor } = recordingMadeUp(lastedNs, eventsLost, markersAdded, isDrawnInFull);
   recording.drawScale = isDrawnInFull ? 1 : 0.67;
   recording.countsGraphicsWork = countsGraphicsWork;
+  const picturesOf = (row: number | null): PerformanceRecordingPictures => {
+    const node = row ?? compositor;
+    const passes = recording.rows.findIndex((held) => held.under === node && held.kind === "graphics_passes");
+    const finishedByTick = new Map<number, number>();
+    for (const block of recording.blocks) {
+      if (block.row === (passes === -1 ? node : passes) && block.tick !== null) finishedByTick.set(block.tick, Math.max(finishedByTick.get(block.tick) ?? 0, block.from + block.lasted));
+    }
+    const pictures = [...finishedByTick].sort(([, one], [, other]) => one - other);
+    const ticks = Array.from({ length: Math.ceil(lastedNs / TICK_NS) }, (_nothing, index) => index);
+    return {
+      row: node,
+      picture_count: pictures.length,
+      finished_after_ns: Float64Array.from(pictures, ([, finishedAt]) => finishedAt),
+      picture_tick: Float64Array.from(pictures, ([tick]) => tick),
+      picture_tick_counts: new Uint8Array(pictures.length).fill(1),
+      tick_count: ticks.length,
+      tick_began_after_ns: Float64Array.from(ticks, (index) => index * TICK_NS),
+      tick: Float64Array.from(ticks, (index) => FIRST_TICK + index),
+    };
+  };
   return {
     stretchOf: (asked) => {
       const toNs = asked.to_ns ?? lastedNs;
@@ -430,25 +500,7 @@ export function mockPerformanceRecordingContentsOf(recordedForMs: number, events
     totalsOf: (part) => totalsOfThePart(recording, part),
     logLinesOf: (part) => logLinesOfThePart(recording, part),
     foundBy: (search) => foundInTheRecording(recording, search),
-    picturesOf: (row) => {
-      const node = row ?? compositor;
-      const passes = recording.rows.findIndex((held) => held.under === node && held.kind === "graphics_passes");
-      const finishedByTick = new Map<number, number>();
-      for (const block of recording.blocks) {
-        if (block.row === (passes === -1 ? node : passes) && block.tick !== null) finishedByTick.set(block.tick, Math.max(finishedByTick.get(block.tick) ?? 0, block.from + block.lasted));
-      }
-      const pictures = [...finishedByTick].sort(([, one], [, other]) => one - other);
-      const ticks = Array.from({ length: Math.ceil(lastedNs / TICK_NS) }, (_nothing, index) => index);
-      return {
-        row: node,
-        picture_count: pictures.length,
-        finished_after_ns: Float64Array.from(pictures, ([, finishedAt]) => finishedAt),
-        picture_tick: Float64Array.from(pictures, ([tick]) => tick),
-        picture_tick_counts: new Uint8Array(pictures.length).fill(1),
-        tick_count: ticks.length,
-        tick_began_after_ns: Float64Array.from(ticks, (index) => index * TICK_NS),
-        tick: Float64Array.from(ticks, (index) => FIRST_TICK + index),
-      };
-    },
+    picturesOf,
+    latePicturesOf: (row) => latePicturesAmong(recording, picturesOf(row)),
   };
 }

@@ -152,7 +152,7 @@ describe("Settings", () => {
         "The runtime running now was not started by Tato Studio, so Tato Studio leaves it alone.",
       ),
     );
-    document.body.replaceChildren();
+    await cleanUpTheWindowsOfEarlierTests();
     await mountedWindowOverTheMock("state=starting");
     await openSettingsOn("runtime");
     expect(textOf("[data-runtime-status-words]")).toBe("Starting");
@@ -175,7 +175,7 @@ describe("Settings", () => {
     fireEvent.click(openLogsFolder);
     await waitFor(() => expect(logFolderOpenings).toBe(1));
 
-    document.body.replaceChildren();
+    await cleanUpTheWindowsOfEarlierTests();
     await mountedWindowOverTheMock("state=running&runtime_log=none");
     await openSettingsOn("runtime");
     await waitFor(() => expect(textOf("[data-runtime-status-words]")).toContain("tatolabd 0.55.2"));
@@ -205,7 +205,7 @@ describe("Settings", () => {
     );
     expect(openAtLoginSwitch.getAttribute("aria-checked")).toBe("false");
 
-    document.body.replaceChildren();
+    await cleanUpTheWindowsOfEarlierTests();
     await mountedWindowOverTheMock("state=running&open_at_login=not_offered");
     await openSettingsOn("general");
     expect(within(settingsRow("open-at-login")).queryByRole("switch")).toBeNull();
@@ -227,7 +227,7 @@ describe("Settings", () => {
     fireEvent.click(developerModeSwitch);
     await waitFor(() => expect(switchesAsked).toEqual([true]));
 
-    document.body.replaceChildren();
+    await cleanUpTheWindowsOfEarlierTests();
     await mountedWindowOverTheMock("state=running&developer_mode=on");
     await openSettingsOn("developer");
     expect(within(settingsRow("developer-mode")).getByRole("switch", { name: "Developer mode" }).getAttribute("aria-checked")).toBe("true");
@@ -339,7 +339,7 @@ describe("Settings", () => {
     expect(within(channelRow()).getByRole("button", { name: "Update channel: Nightly" })).toBeTruthy();
     expect(within(channelRow()).getByText("Daily builds. May be unstable.")).toBeTruthy();
 
-    document.body.replaceChildren();
+    await cleanUpTheWindowsOfEarlierTests();
     await mountedWindowOverTheMock("state=running&update_channel=dev");
     await openSettingsOn("about");
     expect(within(channelRow()).getByRole("button", { name: "Update channel: Dev" })).toBeTruthy();

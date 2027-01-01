@@ -16,6 +16,7 @@ export function hostServicesForAProjectsView(hostServices: StudioViewHostService
     readABlockOfAPerformanceRecording: async () => ({ kind: "not_read", because: ONLY_STUDIOS_OWN_VIEWS }),
     readTheTotalsOfAPerformanceRecording: async () => ({ kind: "not_read", because: ONLY_STUDIOS_OWN_VIEWS }),
     readTheLogLinesOfAPerformanceRecording: async () => ({ kind: "not_read", because: ONLY_STUDIOS_OWN_VIEWS }),
+    readTheLatePicturesOfAPerformanceRecording: async () => ({ kind: "not_read", because: ONLY_STUDIOS_OWN_VIEWS }),
     findABlockOfAPerformanceRecording: async () => ({ kind: "not_read", because: ONLY_STUDIOS_OWN_VIEWS }),
     compareTwoPerformanceRecordings: async () => ({ kind: "not_read", because: ONLY_STUDIOS_OWN_VIEWS }),
     exportATableComparingPerformanceRecordings: async () => ({ kind: "not_exported", because: ONLY_STUDIOS_OWN_VIEWS }),

@@ -4,10 +4,10 @@
 import { performanceRecordingBlockAskedSchema, performanceRecordingChangeSchema, performanceRecordingPartSchema, performanceRecordingRowSchema, performanceRecordingSearchSchema, performanceRecordingStretchAskedSchema } from "@tatolab/tato-app-view-sdk/studio_host/studio_reading_schemas";
 import { Effect, Schema, type ManagedRuntime } from "effect";
 import { exportATableComparingRecordingsWhereThePersonChooses, exportThePerformanceRecordingWhereThePersonChooses } from "./performance_recording_exporting.js";
-import { blockOfARecordingFrom, foundInARecordingFrom, logLinesOfARecordingFrom, picturesOfARecordingFrom, recordingsComparedFrom, stretchOfARecordingFrom, totalsOfARecordingFrom } from "./performance_recording_numbers.js";
+import { blockOfARecordingFrom, foundInARecordingFrom, latePicturesOfARecordingFrom, logLinesOfARecordingFrom, picturesOfARecordingFrom, recordingsComparedFrom, stretchOfARecordingFrom, totalsOfARecordingFrom } from "./performance_recording_numbers.js";
 import { EVERY_PERFORMANCE_RECORDING } from "./performance_recordings_followed_for_the_windows.js";
 import type { RuntimeControlFailure } from "./runtime_control_failures.js";
-import { changeAPerformanceRecording, compareTwoPerformanceRecordings, findABlockOfAPerformanceRecording, listPerformanceRecordings, readABlockOfAPerformanceRecording, readAStretchOfAPerformanceRecording, readTheLogLinesOfAPerformanceRecording, readThePicturesOfAPerformanceRecording, readTheTotalsOfAPerformanceRecording, startAPerformanceRecording } from "./runtime_operations.js";
+import { changeAPerformanceRecording, compareTwoPerformanceRecordings, findABlockOfAPerformanceRecording, listPerformanceRecordings, readABlockOfAPerformanceRecording, readAStretchOfAPerformanceRecording, readTheLatePicturesOfAPerformanceRecording, readTheLogLinesOfAPerformanceRecording, readThePicturesOfAPerformanceRecording, readTheTotalsOfAPerformanceRecording, startAPerformanceRecording } from "./runtime_operations.js";
 import { ListedComps, PerformanceRecordingsFollowed, StudioWindows, type StudioServices } from "./studio_runtime.js";
 import type { TatolabWindowCommandHandlers } from "./tatolab_command_answers.js";
 import { whenAWindowFollowsTheRuntime, windowFollowingTheRuntime } from "./window_following_the_runtime.js";
@@ -28,7 +28,7 @@ const ExportAPerformanceRecordingArguments = Schema.Struct({ recording: Schema.S
 /** The arguments of `read_a_stretch_of_a_performance_recording`: the recording by its id, and the stretch, as wide as it is drawn. */
 const ReadAStretchArguments = Schema.Struct({ recording: Schema.String, stretch: performanceRecordingStretchAskedSchema });
 
-/** The arguments of `read_the_pictures_of_a_performance_recording`: the recording by its id, and the row of the node whose pictures they are. */
+/** The arguments of `read_the_pictures_of_a_performance_recording` and `read_the_late_pictures_of_a_performance_recording`: the recording by its id, and the row of the node whose pictures they are. */
 const ReadThePicturesArguments = Schema.Struct({ recording: Schema.String, row: performanceRecordingRowSchema });
 
 /** The arguments of `read_a_block_of_a_performance_recording`: the recording by its id, and which of its blocks. */
@@ -61,6 +61,7 @@ type PerformanceRecordingCommandName =
   | "read_a_block_of_a_performance_recording"
   | "read_the_totals_of_a_performance_recording"
   | "read_the_log_lines_of_a_performance_recording"
+  | "read_the_late_pictures_of_a_performance_recording"
   | "find_a_block_of_a_performance_recording"
   | "compare_two_performance_recordings"
   | "export_a_table_comparing_performance_recordings"
@@ -100,6 +101,9 @@ export function performanceRecordingCommandHandlersOf(studioRuntime: ManagedRunt
     ),
     read_the_log_lines_of_a_performance_recording: windowCommand(studioRuntime, "read_the_log_lines_of_a_performance_recording", ReadAPartArguments, ({ recording, part }) =>
       readTheLogLinesOfAPerformanceRecording(recording, part).pipe(Effect.mapError(inWordsForThePerson), Effect.map(logLinesOfARecordingFrom)),
+    ),
+    read_the_late_pictures_of_a_performance_recording: windowCommand(studioRuntime, "read_the_late_pictures_of_a_performance_recording", ReadThePicturesArguments, ({ recording, row }) =>
+      readTheLatePicturesOfAPerformanceRecording(recording, row).pipe(Effect.mapError(inWordsForThePerson), Effect.map(latePicturesOfARecordingFrom)),
     ),
     find_a_block_of_a_performance_recording: windowCommand(studioRuntime, "find_a_block_of_a_performance_recording", FindABlockArguments, ({ recording, search }) =>
       findABlockOfAPerformanceRecording(recording, search).pipe(Effect.mapError(inWordsForThePerson), Effect.map(foundInARecordingFrom)),

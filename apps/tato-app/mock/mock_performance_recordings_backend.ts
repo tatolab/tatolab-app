@@ -69,6 +69,7 @@ type PerformanceRecordingCommands = Pick<
   | "readABlockOfAPerformanceRecording"
   | "readTheTotalsOfAPerformanceRecording"
   | "readTheLogLinesOfAPerformanceRecording"
+  | "readTheLatePicturesOfAPerformanceRecording"
   | "findABlockOfAPerformanceRecording"
   | "compareTwoPerformanceRecordings"
   | "exportATableComparingPerformanceRecordings"
@@ -183,6 +184,11 @@ export function mockPerformanceRecordingsBackendOf(simulation: MockTatolabSimula
       await sleep(MOCK_COMMAND_LATENCY_MILLISECONDS);
       refuseUnlessTheRuntimeRecords();
       return contentsOf(recording).logLinesOf(part);
+    },
+    readTheLatePicturesOfAPerformanceRecording: async (recording, row) => {
+      await sleep(MOCK_COMMAND_LATENCY_MILLISECONDS);
+      refuseUnlessTheRuntimeRecords();
+      return contentsOf(recording).latePicturesOf(row);
     },
     findABlockOfAPerformanceRecording: async (recording, search) => {
       await sleep(MOCK_COMMAND_LATENCY_MILLISECONDS);

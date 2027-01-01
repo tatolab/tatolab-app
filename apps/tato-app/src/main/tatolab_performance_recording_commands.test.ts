@@ -214,6 +214,35 @@ test("the totals and the log lines of a part of a recording are read, what the r
   expect(lines).toEqual({ ok: true, value: { log_lines: [{ written_after_ns: 12, level: "warn", words: "late", node: null, row: 4 }, { written_after_ns: 13, level: null, words: "back on time", node: "Scene Render", row: 5 }], more: false } });
 });
 
+test("the late pictures of a node are read, what the runtime leaves out as null", async () => {
+  const callsMade: [string, unknown][] = [];
+  const TIMES = { finished_after_ns: 90, gap_ns: 50, nodes_ran_for_ns: 20, graphics_card_ran_passes_for_ns: 45, waited_on_the_graphics_card_for_ns: 15, shaders_compiled_for_ns: 0 };
+  const localApi = await FakeLocalApiServer.answeringEachControlOperation(async (method, params) => {
+    callsMade.push([method, params]);
+    return controlOperationResultResponse({
+      row: 3, node: "Scene Render", picture_count: 9, median_gap_ns: 16, late_after_ns: 24, late_picture_count: 2,
+      late_pictures: [
+        { ...TIMES, tick: 8_412, tick_counts: "beat", beat_epoch: 2, its_tick_began_after_ns: 40, processor_time_of_the_runs_that_ended_ns: 18, ran_the_longest: [{ name: "Bloom", kind: "graphics_passes", row: 4, node: "Scene Render", block_count: 2, lasted_ns_in_all: 30 }, { name: "load", kind: "blocks", row: 5, block_count: 1, lasted_ns_in_all: 3 }] },
+        { ...TIMES, ran_the_longest: [] },
+      ],
+    });
+  });
+  cleanUps.push(() => localApi.close());
+  const commands = commandsOver({ localApiSocketPath: localApi.localApiSocketPath });
+  const read = await commands.read_the_late_pictures_of_a_performance_recording({ recording: "r1", row: 3 }, FROM_A_STUDIO_WINDOW);
+  expect(callsMade).toEqual([["list_late_pictures", { recording_id: "r1", row: 3, at_most: 200 }]]);
+  expect(read).toEqual({
+    ok: true,
+    value: {
+      node: "Scene Render", picture_count: 9, median_gap_ns: 16, late_after_ns: 24, late_picture_count: 2,
+      late_pictures: [
+        { ...TIMES, tick: { index: 8_412, counts: "beat" }, processor_time_of_the_runs_that_ended_ns: 18, ran_the_longest: [{ name: "Bloom", kind: "graphics_passes", node: "Scene Render", block_count: 2, lasted_ns_in_all: 30 }, { name: "load", kind: "blocks", node: null, block_count: 1, lasted_ns_in_all: 3 }] },
+        { ...TIMES, tick: null, processor_time_of_the_runs_that_ended_ns: null, ran_the_longest: [] },
+      ],
+    },
+  });
+});
+
 test("a stretch, the pictures and a block of a recording are read into arrays, and one laid out another way is refused", async () => {
   const callsMade: [string, unknown][] = [];
   let blocksBase64 = base64Of(

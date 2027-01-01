@@ -1,9 +1,9 @@
 // The numbers of a performance recording as the runtime's answers carry them, base64 of one
 // little-endian array after another, read into the typed arrays a view draws from.
 
-import type { FoundInAPerformanceRecording, PerformanceRecordingBlock, PerformanceRecordingLogLines, PerformanceRecordingPictures, PerformanceRecordingStretch, PerformanceRecordingTotals, PerformanceRecordingsCompared, PicturesOfANodeTogether, TimesOfRecordedBlocks, WorkOfAGraphicsPass } from "@tatolab/tato-app-view-sdk/studio_readings";
+import type { FoundInAPerformanceRecording, PerformanceRecordingBlock, PerformanceRecordingLatePictures, PerformanceRecordingLogLines, PerformanceRecordingPictures, PerformanceRecordingStretch, PerformanceRecordingTotals, PerformanceRecordingsCompared, PicturesOfANodeTogether, TimesOfRecordedBlocks, WorkOfAGraphicsPass } from "@tatolab/tato-app-view-sdk/studio_readings";
 import { Effect } from "effect";
-import type { BlockAtTheOtherEndOfMessages, CompareRecordingsToolResult, FindRecordedBlockToolResult, ListRecordedLogLinesToolResult, ReadRecordedBlockToolResult, ReadRecordingPicturesToolResult, ReadRecordingStretchToolResult, TotalRecordedBlocksToolResult, WorkOfAGraphicsPass as WorkOfAGraphicsPassOnTheWire } from "./tatolab_runtime_control_operation_call.js";
+import type { BlockAtTheOtherEndOfMessages, CompareRecordingsToolResult, FindRecordedBlockToolResult, ListLatePicturesToolResult, ListRecordedLogLinesToolResult, ReadRecordedBlockToolResult, ReadRecordingPicturesToolResult, ReadRecordingStretchToolResult, TotalRecordedBlocksToolResult, WorkOfAGraphicsPass as WorkOfAGraphicsPassOnTheWire } from "./tatolab_runtime_control_operation_call.js";
 import { CommandRefused } from "./window_command.js";
 
 type TypedArrayOver<Numbers> = { new (buffer: ArrayBuffer): Numbers; readonly BYTES_PER_ELEMENT: number };
@@ -224,6 +224,28 @@ export function recordingsComparedFrom({ pictures, times, more_times, input_valu
 /** The log lines the runtime's `list_recorded_log_lines` answered. */
 export function logLinesOfARecordingFrom({ log_lines: lines, more }: ListRecordedLogLinesToolResult): PerformanceRecordingLogLines {
   return { log_lines: lines.map(({ written_after_ns, level, words, node, row }) => ({ written_after_ns: Number(written_after_ns), level: level ?? null, words, node: node ?? null, row })), more };
+}
+
+/** The late pictures the runtime's `list_late_pictures` answered. */
+export function latePicturesOfARecordingFrom({ node, picture_count, median_gap_ns, late_after_ns, late_picture_count, late_pictures: pictures }: ListLatePicturesToolResult): PerformanceRecordingLatePictures {
+  return {
+    node: node ?? null,
+    picture_count,
+    median_gap_ns: Number(median_gap_ns),
+    late_after_ns: Number(late_after_ns),
+    late_picture_count,
+    late_pictures: pictures.map((picture) => ({
+      finished_after_ns: Number(picture.finished_after_ns),
+      gap_ns: Number(picture.gap_ns),
+      tick: picture.tick == null || picture.tick_counts == null ? null : { index: Number(picture.tick), counts: picture.tick_counts },
+      nodes_ran_for_ns: Number(picture.nodes_ran_for_ns),
+      processor_time_of_the_runs_that_ended_ns: numberOrNull(picture.processor_time_of_the_runs_that_ended_ns),
+      graphics_card_ran_passes_for_ns: Number(picture.graphics_card_ran_passes_for_ns),
+      waited_on_the_graphics_card_for_ns: Number(picture.waited_on_the_graphics_card_for_ns),
+      shaders_compiled_for_ns: Number(picture.shaders_compiled_for_ns),
+      ran_the_longest: picture.ran_the_longest.map(({ name, kind, node: whose, block_count, lasted_ns_in_all }) => ({ name, kind, node: whose ?? null, block_count, lasted_ns_in_all: Number(lasted_ns_in_all) })),
+    })),
+  };
 }
 
 /** What the runtime's `find_recorded_block` answered. */
