@@ -43,21 +43,13 @@ import { ProjectTransactionsReadings } from "./view_host/project_transactions_re
 import { ProjectListingReadingsWhileWatched } from "./view_host/project_listing_readings_while_watched";
 import { PythonLanguageServerConnections } from "./view_host/python_language_server_connections";
 import { PortViewerConnections } from "./view_host/port_viewer_connections";
+import { KeysJoinedInTheProject } from "./view_host/keys_joined_in_the_project";
+import { KeysSentToTheProject } from "./view_host/keys_sent_to_the_project";
+import { isTextBeingEditedBy } from "./view_host/text_being_edited";
 import { REFRESHES_OF_THIS_DOCUMENTS_DISPLAY } from "./view_host/pictures_shown_reported_as_presentations";
 import { isTatolabWindowVisible, onTatolabWindowVisibilityChanged } from "./window_visibility";
 import { ProjectsHomeChoicesKeptInStorage } from "./studio_shell/projects_home_choices_kept_in_storage";
 import { tatolabWindowLocalStorage } from "./tatolab_window_local_storage";
-
-/** The `<input>` types a person types text into, each with an undo of its own. */
-const TEXT_ENTRY_INPUT_TYPES = new Set(["text", "search", "email", "url", "tel", "password", "number"]);
-
-/** Whether `keyTarget` is a field taking typed text, whose own undo ⌘Z keeps; checked by shape, since a key in a view's frame comes from that frame's document. */
-function isTextBeingEditedIn(keyTarget: EventTarget | null): boolean {
-  if (keyTarget === null || !("tagName" in keyTarget) || typeof keyTarget.tagName !== "string") return false;
-  if ("isContentEditable" in keyTarget && keyTarget.isContentEditable === true) return true;
-  if (keyTarget.tagName === "TEXTAREA") return true;
-  return keyTarget.tagName === "INPUT" && "type" in keyTarget && typeof keyTarget.type === "string" && TEXT_ENTRY_INPUT_TYPES.has(keyTarget.type);
-}
 
 /** The `MouseEvent.button` of the mouse's back and forward buttons, the ones under the thumb, as Chromium numbers them on macOS and Linux. */
 const VIEW_HISTORY_MOUSE_BUTTONS = new Map<number, StudioViewHistoryDirection>([
@@ -192,6 +184,8 @@ export function mountTatolabWindow(
   onTatolabWindowVisibilityChanged((isVisible) => projectAssetReadings.setReadingAllowed(isVisible));
   const pythonLanguageServerConnections = new PythonLanguageServerConnections(backend);
   const portViewerConnections = new PortViewerConnections(backend, REFRESHES_OF_THIS_DOCUMENTS_DISPLAY);
+  portViewerConnections.tellTheAppTheWindowIsOnScreen(isTatolabWindowVisible());
+  onTatolabWindowVisibilityChanged((isVisible) => portViewerConnections.tellTheAppTheWindowIsOnScreen(isVisible));
   const studioWindowModel = new StudioWindowModel(new StudioLayoutKeptInStorage(tatolabWindowLocalStorage()));
   const readTheOpenProjectFolder = () => {
     const openProject = studioWindowModel.openProject.readLatest();
@@ -307,11 +301,14 @@ export function mountTatolabWindow(
   const nodeUiElementsListed = new NodeUiElementsListedForViews();
   const liveInputValuesEndingWithViews = liveInputValuesOfTheWindow(window, backend, readTheOpenProjectFolder, projectTransactionsReadings);
   nodeUiElementsListed.listForEachOpenProject(backend, studioWindowModel.openProject.watch);
+  const keysJoinedInTheProject = new KeysJoinedInTheProject(backend, studioWindowModel.openProject.watch);
+  const keysSentToTheProject = new KeysSentToTheProject(platform, keysJoinedInTheProject);
   const studioWindowSources: StudioWindowSources = {
     model: studioWindowModel,
     viewTypeRegistry,
     viewHostServices: studioViewHostServicesOf(studioWindowModel.viewHostSources(studioViewTypeTitlesOf(viewTypeRegistry)), compGraphReadings, {
       backend,
+      learnAControl: keysJoinedInTheProject.learnAControl,
       projectLogReadings,
       performanceRecordingsReadings,
       livePerformanceReadings,
@@ -500,7 +497,7 @@ export function mountTatolabWindow(
       return;
     }
     const viewHistoryDirection = (["back", "forward"] as const).find((direction) => isTheViewHistoryKey(platform, keyboardEvent, direction));
-    if (viewHistoryDirection !== undefined && !isTextBeingEditedIn(keyboardEvent.target) && isTheViewHistoryAtHand()) {
+    if (viewHistoryDirection !== undefined && !isTextBeingEditedBy(keyboardEvent) && isTheViewHistoryAtHand()) {
       keyboardEvent.preventDefault();
       studioWindowModel.stepThroughTheViewHistory(viewHistoryDirection);
       return;
@@ -521,7 +518,7 @@ export function mountTatolabWindow(
       studioMenuBarCommands.holdOrReleaseTheProjectsTime();
       return;
     }
-    if (key === "z" && !keyboardEvent.altKey && !isTextBeingEditedIn(keyboardEvent.target)) {
+    if (key === "z" && !keyboardEvent.altKey && !isTextBeingEditedBy(keyboardEvent)) {
       if (studioWindowModel.studioLayout.readLatest() === null) return;
       keyboardEvent.preventDefault();
       if (keyboardEvent.shiftKey) studioMenuBarCommands.redoYourLastUndo();
@@ -531,6 +528,7 @@ export function mountTatolabWindow(
     if (runStudioShortcut(key)) keyboardEvent.preventDefault();
   };
   document.addEventListener("keydown", runTheStudioShortcutOfTheKey);
+  keysSentToTheProject.listenIn(window);
   for (const mouseEventType of ["mousedown", "mouseup"] as const) document.addEventListener(mouseEventType, stepThroughTheViewHistoryOnTheMouseButton);
   // A key or button pressed while a view's frame holds the focus or the pointer, and the focus or a press going into the
   // frame, which marks its area, reach only the frame's own document; every view's frame is on the window's origin, so
@@ -541,6 +539,7 @@ export function mountTatolabWindow(
       const viewFrame = loadEvent.target;
       if (!(viewFrame instanceof HTMLIFrameElement) || viewFrame.dataset.tatolabView === undefined) return;
       viewFrame.contentWindow?.addEventListener("keydown", runTheStudioShortcutOfTheKey);
+      if (viewFrame.contentWindow !== null) keysSentToTheProject.listenIn(viewFrame.contentWindow);
       for (const mouseEventType of ["mousedown", "mouseup"] as const) viewFrame.contentWindow?.addEventListener(mouseEventType, stepThroughTheViewHistoryOnTheMouseButton);
       const focusTheFramesArea = () => {
         const areaId = viewFrame.closest("[data-studio-area]")?.getAttribute("data-studio-area");

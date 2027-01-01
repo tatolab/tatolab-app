@@ -10,7 +10,12 @@ import type {
   AssetPreviewPicture,
   ListAudioCaptureDevicesToolResult,
   ListVideoCaptureDevicesToolResult,
+  ExternalControlsChange,
+  LearnExternalControlToolResult,
   ListColorSpacesToolResult,
+  ListExternalControlsToolResult,
+  RemoteEventsAsked,
+  SetRemoteEventsToolResult,
   PerformanceRecordingChange,
   PerformanceRecordingExported,
   PerformanceRecordingBlock,
@@ -220,6 +225,16 @@ export type ViewAsk =
   | { kind: "list_video_capture_devices" }
   /** The color spaces, displays, views and looks of the OpenColorIO setup the project takes its color from, through the runtime's `list_color_spaces`. */
   | { kind: "list_color_spaces_in_the_project"; project_folder: string }
+  /** The MIDI devices, whether OSC is listened for, and the project's bindings, through the runtime's `list_external_controls`. */
+  | { kind: "list_external_controls_in_the_project"; project_folder: string }
+  /** The control a person moves next, through the runtime's `learn_external_control`. */
+  | { kind: "learn_an_external_control" }
+  /** End the view's learn under way, which then answers no control. */
+  | { kind: "stop_learning_an_external_control" }
+  /** Change the controls of the project as `change` says, through the runtime's `set_external_control_binding`, `remove_external_control_binding` or `set_osc_listening`. */
+  | { kind: "change_the_external_controls_of_the_project"; project_folder: string; change: ExternalControlsChange }
+  /** Turn taking the project's events from other programs on or off, through the runtime's `set_remote_events`. */
+  | { kind: "set_remote_events_of_the_project"; project_folder: string; asked: RemoteEventsAsked }
   /** Start recording the performance of the project, until it is stopped or reaches the longest a recording records for, through the runtime's `start_recording`. */
   | ({ kind: "start_a_performance_recording_of_the_project"; project_folder: string } & WhatARecordingCounts)
   /** Change the performance recording `recording`, by its id, as `change` says, through the runtime's `stop_recording`, `change_recording` or `delete_recording`. */
@@ -336,6 +351,12 @@ export type ViewAskAnswer =
   | { kind: "video_capture_devices_listed"; listing: ListVideoCaptureDevicesToolResult }
   /** What the runtime's `list_color_spaces` answered, the contract's own answer. */
   | { kind: "color_spaces_listed"; listing: ListColorSpacesToolResult }
+  /** What the runtime's `list_external_controls` answered, the contract's own answer. */
+  | { kind: "external_controls_listed"; listing: ListExternalControlsToolResult }
+  /** What the runtime's `learn_external_control` answered, the contract's own answer. */
+  | { kind: "external_control_learned"; learned: LearnExternalControlToolResult }
+  /** What the runtime's `set_remote_events` answered, the contract's own answer. */
+  | { kind: "remote_events_set"; set: SetRemoteEventsToolResult }
   | { kind: "performance_recording_exported"; exported: PerformanceRecordingExported }
   | { kind: "performance_recording_stretch_read"; stretch: PerformanceRecordingStretch }
   | { kind: "performance_recording_pictures_read"; pictures: PerformanceRecordingPictures }

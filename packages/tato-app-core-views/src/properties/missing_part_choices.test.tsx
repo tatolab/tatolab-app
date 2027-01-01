@@ -61,6 +61,7 @@ function thePropertiesOfTheModel() {
       selected.push(selection);
       return Promise.resolve({ kind: "done" });
     },
+    listExternalControlsInTheProject: async () => ({ kind: "not_listed", because: "No runtime answers." }),
     transactInTheProject: (_folder: string, operations: unknown[]) => {
       committed.push(...operations);
       return Promise.resolve({ kind: "applied", transaction: { history_position: 1 } });

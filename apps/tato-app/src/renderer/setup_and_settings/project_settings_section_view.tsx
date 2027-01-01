@@ -4,7 +4,7 @@ import { RefusalLine } from "@tatolab/tato-app-view-sdk/design_system/refusal_li
 import { SettingsGroup, SettingsMachineWords, SettingsRow, SettingsSectionExplanation } from "@tatolab/tato-app-view-sdk/design_system/settings_rows";
 import { describeBackendRejection, type TatolabBackend } from "../backend/tatolab_backend";
 import { presentProjectOcio, projectOcioChangeRefusalLead, type ProjectOcioChange, type ProjectOcioReading } from "../presentation/project_ocio_presentation";
-import { projectOcioChangesIn } from "@tatolab/tato-app-view-sdk/studio_readings";
+import { transactionsHolding } from "@tatolab/tato-app-view-sdk/studio_readings";
 import { useTatolabWindowEnvironment } from "./tatolab_window_context";
 import { presentRecentProjectCards, type RecentProjectCardPresentation } from "../presentation/projects_presentation";
 import { ProjectDetailsFieldsView } from "../studio_shell/project_details_panel_view";
@@ -76,7 +76,7 @@ type ProjectOcioSources = Pick<TatolabBackend, "listColorSpacesOfTheOpenProject"
 function useProjectOcioReading(ocioSources: ProjectOcioSources, timesChanged: number): ProjectOcioReading {
   const [reading, setReading] = useState<ProjectOcioReading>({ kind: "reading" });
   const [ocioChangesInTheHistory, setOcioChangesInTheHistory] = useState("");
-  useEffect(() => ocioSources.onProjectTransactionsChanged((historyReading) => setOcioChangesInTheHistory(projectOcioChangesIn(historyReading))), [ocioSources]);
+  useEffect(() => ocioSources.onProjectTransactionsChanged((historyReading) => setOcioChangesInTheHistory(transactionsHolding(historyReading, "set_project_ocio"))), [ocioSources]);
   useEffect(() => {
     let isStillShown = true;
     ocioSources.listColorSpacesOfTheOpenProject().then(

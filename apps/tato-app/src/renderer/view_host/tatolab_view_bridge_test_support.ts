@@ -6,6 +6,7 @@ import type { ListedNodeUiElement } from "@tatolab/tato-app-view-sdk/node_ui_hos
 import type {
   AudioCaptureDevicesReading,
   ListColorSpacesToolResult,
+  ListExternalControlsToolResult,
   ProjectActionRefusal,
   StudioViewListed,
   VideoCaptureDevicesReading,
@@ -44,6 +45,13 @@ export const STUDIO_OCIO_LISTING: ListColorSpacesToolResult = {
   color_spaces: [{ name: "ACEScg", category: "ACES", encoding: "scene-linear", aliases: ["acescg"] }],
   displays: [{ name: "sRGB - Display", views: ["ACES 2.0 - SDR 100 nits (Rec.709)"] }],
   looks: [],
+};
+
+/** What the runtime lists for a project with no bindings, one MIDI controller connected and OSC off. */
+export const EXTERNAL_CONTROLS_LISTING: ListExternalControlsToolResult = {
+  midi_devices: [{ name: "nanoKONTROL2", sends: true, takes: true }],
+  osc: { listening: false, port: 9000, from_other_machines: false },
+  bindings: [],
 };
 
 export function manifestOf(manifestJson: unknown): TatolabViewManifest {
@@ -267,6 +275,13 @@ export function recordingHostServices() {
       projectFolder === "/set"
         ? { kind: "listed", listing: STUDIO_OCIO_LISTING }
         : { kind: "not_listed", because: `Tato Studio lists the color spaces of this window's project only, not ${projectFolder}.` },
+    listExternalControlsInTheProject: async (projectFolder) =>
+      projectFolder === "/set" ? { kind: "listed", listing: EXTERNAL_CONTROLS_LISTING } : { kind: "not_listed", because: `Tato Studio lists the controls of this window's project only, not ${projectFolder}.` },
+    learnAnExternalControl: async () => ({ kind: "learned", learned: { control: { kind: "osc", address: "/mixer/fader/1" }, acted_as_a_button: false } }),
+    changeTheExternalControlsOfTheProject: async (_projectFolder, change) =>
+      change.kind === "set_osc_listening" ? { kind: "not_changed", because: "set_osc_listening failed: port 9000 is taken" } : { kind: "changed" },
+    setRemoteEventsOfTheProject: async (_projectFolder, { taking, port = 9010, from_other_machines: fromOtherMachines = false }) =>
+      port === 80 ? { kind: "not_set", because: "port 80 is taken" } : { kind: "set", set: { remote_events: { taking, port, from_other_machines: fromOtherMachines }, token: taking ? "a-token" : null } },
     deleteAssetFromTheProject: async (projectFolder, asset) => {
       assetChangesAsked.push(["delete", projectFolder, asset]);
       return { kind: "changed" };

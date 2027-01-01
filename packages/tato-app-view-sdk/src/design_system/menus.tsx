@@ -249,8 +249,8 @@ export function RightClickMenu({
 }: {
   label: string;
   choices: ReactNode;
-  /** False for a menu whose choices open a field that takes the focus, which the row taking it back would close. */
-  returnsFocusToTheRowOnClosing?: boolean;
+  /** False, or answering false as the menu closes, for choices that open a field that takes the focus or wait for a key, which the row taking it back would close or take. */
+  returnsFocusToTheRowOnClosing?: boolean | (() => boolean);
   children: ReactElement;
 }) {
   return (

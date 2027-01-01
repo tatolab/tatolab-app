@@ -158,6 +158,8 @@ export class RuntimePortViewers {
   private readonly viewerConnections = new Map<string, RuntimeViewerConnection>();
   /** How many times each window's port viewers were closed with it, so one still opening as its window closes is let go once it opens. */
   private readonly closingsOfEachWindow = new WeakMap<WindowShowingPortViewers, number>();
+  /** The windows off screen, whose port viewers are sent no picture. */
+  private readonly windowsOffScreen = new WeakSet<WindowShowingPortViewers>();
   private hasQuit = false;
   private portViewersOpened = 0;
 
@@ -178,6 +180,16 @@ export class RuntimePortViewers {
   noticePicturePixelsTaken(portViewer: string, windowShowingPortViewers: WindowShowingPortViewers): void {
     const subscription = this.subscriptionsByPortViewer.get(portViewer);
     if (subscription?.windowShowingPortViewers === windowShowingPortViewers) subscription.deliveryToItsWindow.noticePicturePixelsTaken();
+  }
+
+  /** `windowShowingPortViewers` came on screen, which sends each of its port viewers the latest picture at once, or went off it, hidden or minimized, which sends them none. */
+  noticeAWindowIsOnScreen(windowShowingPortViewers: WindowShowingPortViewers, isOnScreen: boolean): void {
+    if (isOnScreen) this.windowsOffScreen.delete(windowShowingPortViewers);
+    else this.windowsOffScreen.add(windowShowingPortViewers);
+    const subscriptionsOfTheWindow = [...this.subscriptionsByPortViewer.values()].filter((subscription) => subscription.windowShowingPortViewers === windowShowingPortViewers);
+    for (const subscription of subscriptionsOfTheWindow) subscription.deliveryToItsWindow.noticeTheWindowIsOnScreen(isOnScreen);
+    if (!isOnScreen) return;
+    for (const targetKey of new Set(subscriptionsOfTheWindow.map(({ target }) => portViewerTargetKey(target)))) this.runtimeViewersByTargetKey.get(targetKey)?.reads.noticeAWindowCameOnScreen();
   }
 
   /**
@@ -216,6 +228,7 @@ export class RuntimePortViewers {
     this.hasQuit = true;
     const connections = [...this.viewerConnections.values()];
     this.viewerConnections.clear();
+    for (const subscription of this.subscriptionsByPortViewer.values()) subscription.deliveryToItsWindow.letGoOfTheImageFrameWaiting();
     this.subscriptionsByPortViewer.clear();
     Effect.runFork(
       Effect.forEach(connections, (connection) => connection.close, { discard: true }).pipe(
@@ -258,7 +271,8 @@ export class RuntimePortViewers {
             this.portViewersOpened += 1;
             const portViewer = `port-viewer-${this.portViewersOpened}`;
             if (itsWindowClosed()) return Effect.succeed({ port_viewer: portViewer });
-            this.subscriptionsByPortViewer.set(portViewer, { target, windowShowingPortViewers, deliveryToItsWindow: new PortViewerDeliveryToItsWindow(windowShowingPortViewers) });
+            this.subscriptionsByPortViewer.set(portViewer, { target, windowShowingPortViewers, deliveryToItsWindow: new PortViewerDeliveryToItsWindow(windowShowingPortViewers, !this.windowsOffScreen.has(windowShowingPortViewers)) });
+            this.runtimeViewersByTargetKey.get(targetKey)?.reads.noticeAWindowCameOnScreen();
             return (waitsFor === null ? Effect.void : this.reopenAfterAWait(targetKey, connectionKey, waitsFor)).pipe(Effect.as({ port_viewer: portViewer }));
           }),
         ),
@@ -281,6 +295,7 @@ export class RuntimePortViewers {
       const subscription = this.subscriptionsByPortViewer.get(portViewer);
       if (subscription === undefined) return Effect.void;
       this.subscriptionsByPortViewer.delete(portViewer);
+      subscription.deliveryToItsWindow.letGoOfTheImageFrameWaiting();
       const targetKey = portViewerTargetKey(subscription.target);
       if (this.isThePortShown(targetKey)) return Effect.void;
       // A port reopening holds no runtime viewer, so its display view's connection is let go here as well as when a held one closes.
@@ -364,6 +379,13 @@ export class RuntimePortViewers {
         openedViewer,
         channelReader,
         windowsShowingThePort: () => this.subscriptionsOf(targetKey).map(([portViewer, subscription]) => [portViewer, subscription.deliveryToItsWindow] as const),
+        isEveryWindowShowingThePortOffScreen: () => {
+          const subscriptions = this.subscriptionsOf(targetKey);
+          return subscriptions.length > 0 && subscriptions.every(([, subscription]) => this.windowsOffScreen.has(subscription.windowShowingPortViewers));
+        },
+        letGoOfThePicturesWaiting: () => {
+          for (const [, subscription] of this.subscriptionsOf(targetKey)) subscription.deliveryToItsWindow.letGoOfThePictureWaiting();
+        },
         whenTheReadsEnd: (ended) => runForkHere(this.everyPortViewerEnded(targetKey, heldOpen, ended)),
         monotonicNowMs: () => sources.monotonicNowMs(),
         tatolabAppLog: sources.tatolabAppLog,
@@ -398,6 +420,7 @@ export class RuntimePortViewers {
       if (heldOpen === undefined) return Effect.void;
       this.runtimeViewersByTargetKey.delete(targetKey);
       heldOpen.reads.stop();
+      for (const [, subscription] of this.subscriptionsOf(targetKey)) subscription.deliveryToItsWindow.letGoOfTheImageFrameWaiting();
       heldOpen.channelReader.close();
       return this.viewerClosedOn(heldOpen.connection, heldOpen.openedViewer.viewer).pipe(Effect.andThen(this.idleDisplayViewConnectionClosed(heldOpen.connectionKey)));
     });

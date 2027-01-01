@@ -101,6 +101,15 @@ export function createElectronTatolabBackend(tatolabElectronBridge: TatolabElect
     setOpenProjectTimeHeld: async (held) => {
       await invokeTatolabCommand("set_open_project_time_held", { held });
     },
+    listExternalControlsOfTheOpenProject: () => invokeTatolabCommand("list_external_controls_of_the_open_project", undefined),
+    learnAnExternalControl: () => invokeTatolabCommand("learn_an_external_control", undefined),
+    changeTheExternalControlsOfTheOpenProject: async (change) => {
+      await invokeTatolabCommand("change_the_external_controls_of_the_open_project", change);
+    },
+    reportAKeyToTheOpenProject: async (key, position) => {
+      await invokeTatolabCommand("report_a_key_to_the_open_project", { key, position });
+    },
+    setRemoteEventsOfTheOpenProject: (asked) => invokeTatolabCommand("set_remote_events_of_the_open_project", asked),
     listColorSpacesOfTheOpenProject: () => invokeTatolabCommand("list_color_spaces_of_the_open_project", undefined),
     chooseOcioFileOfTheOpenProject: () => invokeTatolabCommand("choose_ocio_file_of_the_open_project", undefined),
     setOcioOfTheOpenProject: async (ocio) => {
@@ -266,6 +275,9 @@ export function createElectronTatolabBackend(tatolabElectronBridge: TatolabElect
     },
     tellTheAppPicturePixelsWereTaken: async (portViewer) => {
       await invokeTatolabCommand("port_viewer_picture_pixels_taken", { port_viewer: portViewer });
+    },
+    tellTheAppThePortViewersWindowIsOnScreen: async (isOnScreen) => {
+      await invokeTatolabCommand("port_viewers_window_on_screen", { is_on_screen: isOnScreen });
     },
     reportPortViewerPresentation: async (presentation) => (await invokeTatolabCommand("report_port_viewer_presentation", presentation)).beat,
     onPortViewerEvent: (listener) => tatolabElectronBridge.onPortViewerEvent(listener),

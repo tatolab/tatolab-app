@@ -28,7 +28,13 @@ import type {
   PerformanceRecordingTotals,
   PerformanceRecordingsCompared,
   ListVideoCaptureDevicesToolResult,
+  ExternalControlsChange,
+  LearnExternalControlToolResult,
   ListColorSpacesToolResult,
+  ListExternalControlsToolResult,
+  KeyOfAKeyboard,
+  RemoteEventsAsked,
+  SetRemoteEventsToolResult,
   ProjectAssetListing,
   ProjectAssetsImported,
   AssetPreviewPicture,
@@ -144,6 +150,11 @@ export const TATOLAB_COMMAND_NAMES = [
   "set_node_type_group_in_the_open_project",
   "set_open_project_time_held",
   "list_color_spaces_of_the_open_project",
+  "list_external_controls_of_the_open_project",
+  "learn_an_external_control",
+  "change_the_external_controls_of_the_open_project",
+  "report_a_key_to_the_open_project",
+  "set_remote_events_of_the_open_project",
   "choose_ocio_file_of_the_open_project",
   "set_ocio_of_the_open_project",
   "check_for_tatolab_app_updates",
@@ -226,6 +237,7 @@ export const TATOLAB_COMMAND_NAMES = [
   "open_port_viewer",
   "close_port_viewer",
   "port_viewer_picture_pixels_taken",
+  "port_viewers_window_on_screen",
   "report_port_viewer_presentation",
   "follow_comp_graph_changes",
   "stop_following_comp_graph_changes",
@@ -713,6 +725,16 @@ export type TatolabCommandSignatures = EveryCommandHasASignature<{
   set_open_project_time_held: { commandArguments: { held: boolean }; answer: null };
   /** From a studio window only: the runtime's `list_color_spaces` of the window's project, the color spaces, displays, views and looks of the OpenColorIO setup it takes its color from, as the contract types them; refused in the runtime's own words, as for a setup that does not open. */
   list_color_spaces_of_the_open_project: { commandArguments: undefined; answer: ListColorSpacesToolResult };
+  /** From a studio window only: the runtime's `list_external_controls` of the window's project, the contract's own answer. */
+  list_external_controls_of_the_open_project: { commandArguments: undefined; answer: ListExternalControlsToolResult };
+  /** The runtime's `learn_external_control`: the control a person moves next, its `control` null once half a minute passed. */
+  learn_an_external_control: { commandArguments: undefined; answer: LearnExternalControlToolResult };
+  /** From a studio window only: a binding of the window's project saved or removed by the person editing, or listening for OSC messages turned on or off. */
+  change_the_external_controls_of_the_open_project: { commandArguments: ExternalControlsChange; answer: null };
+  /** From a window of an open project: a key pressed, `position` 1, or let go, 0, through the runtime's `report_external_control_move`; refused while the project is not loaded. */
+  report_a_key_to_the_open_project: { commandArguments: { key: KeyOfAKeyboard; position: 0 | 1 }; answer: null };
+  /** From a studio window only: taking the events other programs send the window's project turned on or off, through the runtime's `set_remote_events`, answering the token they send; refused in the runtime's own words. */
+  set_remote_events_of_the_open_project: { commandArguments: RemoteEventsAsked; answer: SetRemoteEventsToolResult };
   /** From a studio window only: the desktop's open dialog for an OpenColorIO setup file, opened at the window's project folder, answering the file chosen by its `/`-separated path inside the project; `null` when the person cancels. Refused for a file outside the project. */
   choose_ocio_file_of_the_open_project: { commandArguments: undefined; answer: string | null };
   /** From a studio window only: the runtime's `set_project_ocio` of the window's project, naming `ocio`, a built-in setup by its `ocio://` name or an `.ocio` file by its path inside the project, by the person editing; `null` takes OCIO's ACES studio setup again. Refused in the runtime's own words, as for a path that holds no file. */
@@ -738,6 +760,8 @@ export type TatolabCommandSignatures = EveryCommandHasASignature<{
   close_port_viewer: { commandArguments: { port_viewer: string }; answer: null };
   /** From the window that opened the port viewer: it has read the `image_pixels` picture last sent, so the latest one written since may follow; a port viewer already closed is left as it is. */
   port_viewer_picture_pixels_taken: { commandArguments: { port_viewer: string }; answer: null };
+  /** From any window, as it opens and each time it comes on screen or goes off it: a window off screen, hidden or minimized, is sent no picture of its port viewers, and the latest of each at once as it comes back; one that shows no ports is left as it is. */
+  port_viewers_window_on_screen: { commandArguments: { is_on_screen: boolean }; answer: null };
   /** From the window that opened the port viewer: the runtime's `report_presentation` of one refresh of the display the window shows its picture on, the window the presenter; refused for a port viewer the window does not hold open, and in the runtime's own words. */
   report_port_viewer_presentation: { commandArguments: PortViewerPresentation; answer: { beat: BeatAsAPresenterFindsIt } };
   /** From a studio window or a popped-out view: follow `project`'s graph, each change the runtime pushes to it arriving on `tatolab-comp-graph-changed`; a project the runtime does not hold loaded is followed once it does. */

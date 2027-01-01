@@ -32,6 +32,11 @@ import type {
   AudioCaptureDevicesReading,
   VideoCaptureDevicesReading,
   ColorSpacesReading,
+  ExternalControlLearning,
+  ExternalControlsChange,
+  ExternalControlsReading,
+  RemoteEventsAsked,
+  RemoteEventsSetting,
   PerformanceRecordingChange,
   PerformanceRecordingExporting,
   PerformanceRecordingBlock,
@@ -235,6 +240,16 @@ export interface TatoAppViewConnection {
   listVideoCaptureDevices(): Promise<VideoCaptureDevicesReading>;
   /** The color spaces, displays, views and looks of the OpenColorIO setup the project in `projectFolder` takes its color from, each by the name a Color transform takes, or why they were not listed. */
   listColorSpacesInTheProject(projectFolder: string): Promise<ColorSpacesReading>;
+  /** The MIDI devices connected, whether the runtime listens for OSC messages, and which control moves which input of the project in `projectFolder`, or why they were not listed. */
+  listExternalControlsInTheProject(projectFolder: string): Promise<ExternalControlsReading>;
+  /** Wait for a person to press a key, move a MIDI control or send an OSC message, or another program to send an event, and answer which, its `control` null once half a minute passed; refused for a key Studio already uses, and for a view a project brings. */
+  learnAnExternalControl(): Promise<ExternalControlLearning>;
+  /** End the learn under way, which then answers no control. */
+  stopLearningAnExternalControl(): void;
+  /** Save or remove a binding of a control to an input of the project in `projectFolder`, as one change under undo, or turn listening for OSC messages on or off; refused in the runtime's own words, and for a view a project brings. */
+  changeTheExternalControlsOfTheProject(projectFolder: string, change: ExternalControlsChange): Promise<ViewAskDone>;
+  /** Turn taking the events other programs send the project in `projectFolder` on or off, answering the token they send with each; refused in the runtime's own words, and for a view a project brings. */
+  setRemoteEventsOfTheProject(projectFolder: string, asked: RemoteEventsAsked): Promise<RemoteEventsSetting>;
   /** Start recording the performance of the project in `projectFolder`, until it is stopped or reaches the longest a recording records for; refused in the runtime's own words, as with too little free on the disk. It counts what `counts` says of what the graphics card does too, which slows the card. */
   startAPerformanceRecordingOfTheProject(projectFolder: string, counts?: WhatARecordingCounts): Promise<ViewAskDone>;
   /** Stop, rename, keep or delete the performance recording `recording`, by its id; refused in the runtime's own words, and for a view a project brings. */
@@ -501,6 +516,24 @@ export function connectToTatoAppOverPort(port: MessagePort): Promise<TatoAppView
         ask({ kind: "list_color_spaces_in_the_project", project_folder: projectFolder }).then((answer): ColorSpacesReading => {
           if (answer.kind === "color_spaces_listed") return { kind: "listed", listing: answer.listing };
           return { kind: "not_listed", because: answer.kind === "refused" ? answer.because : `Tato Studio answered with ${answer.kind}.` };
+        }),
+      listExternalControlsInTheProject: (projectFolder) =>
+        ask({ kind: "list_external_controls_in_the_project", project_folder: projectFolder }).then((answer): ExternalControlsReading => {
+          if (answer.kind === "external_controls_listed") return { kind: "listed", listing: answer.listing };
+          return { kind: "not_listed", because: answer.kind === "refused" ? answer.because : `Tato Studio answered with ${answer.kind}.` };
+        }),
+      learnAnExternalControl: () =>
+        ask({ kind: "learn_an_external_control" }).then((answer): ExternalControlLearning => {
+          if (answer.kind === "external_control_learned") return { kind: "learned", learned: answer.learned };
+          if (answer.kind === "done") return { kind: "left" };
+          return { kind: "not_learned", because: answer.kind === "refused" ? answer.because : `Tato Studio answered with ${answer.kind}.` };
+        }),
+      stopLearningAnExternalControl: () => void ask({ kind: "stop_learning_an_external_control" }),
+      changeTheExternalControlsOfTheProject: (projectFolder, change) => ask({ kind: "change_the_external_controls_of_the_project", project_folder: projectFolder, change }).then(doneOf),
+      setRemoteEventsOfTheProject: (projectFolder, asked) =>
+        ask({ kind: "set_remote_events_of_the_project", project_folder: projectFolder, asked }).then((answer): RemoteEventsSetting => {
+          if (answer.kind === "remote_events_set") return { kind: "set", set: answer.set };
+          return { kind: "not_set", because: answer.kind === "refused" ? answer.because : `Tato Studio answered with ${answer.kind}.` };
         }),
       startAPerformanceRecordingOfTheProject: (projectFolder, counts = {}) => ask({ kind: "start_a_performance_recording_of_the_project", project_folder: projectFolder, ...counts }).then(doneOf),
       changeAPerformanceRecording: (recording, change) => ask({ kind: "change_a_performance_recording", recording, change }).then(doneOf),

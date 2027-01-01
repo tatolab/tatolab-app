@@ -1,6 +1,6 @@
 import { cn } from "cn";
 import { ChevronDown, ChevronRight, Ellipsis, FolderOpen, Link2, Plus, RotateCcw, Unlink, X } from "lucide-react";
-import { Fragment, useId, useState, type ReactNode } from "react";
+import { Fragment, useId, useState, type ComponentPropsWithRef, type ReactNode } from "react";
 import type { ControlDataAttributes } from "./support/control_data_attributes";
 import { useWordsEditedInPlace } from "./support/words_edited_in_place";
 import { WithCardTooltip, WithControlTooltip } from "./control_tooltip";
@@ -295,10 +295,13 @@ export function PropertyTextField({
   isMachineWord = true,
   isTheTypesDefault = false,
   label,
+  placeholder,
   onCommitted,
 }: {
   fieldId: string;
   words: string;
+  /** What stands in the field while it holds no words, as what is taken then. */
+  placeholder?: string;
   /** The field's accessible name where no label points at it, as "Value of brightness". */
   label?: string;
   isMachineWord?: boolean;
@@ -307,7 +310,7 @@ export function PropertyTextField({
   onCommitted?: (words: string) => void;
 }) {
   const editing = useWordsEditedInPlace(words, onCommitted);
-  return <input id={fieldId} aria-label={label} {...editing} className={cn(PROPERTY_FIELD_CLASS_NAMES, isMachineWord && "font-mono", valueToneClassName(isTheTypesDefault))} />;
+  return <input id={fieldId} aria-label={label} placeholder={placeholder} {...editing} className={cn(PROPERTY_FIELD_CLASS_NAMES, "placeholder:text-fg-3", isMachineWord && "font-mono", valueToneClassName(isTheTypesDefault))} />;
 }
 
 /** A name edited in place as a heading: it reads as a title until it is focused, and commits on Enter or on leaving it; a plain heading where it can't be edited. */
@@ -594,6 +597,7 @@ export function PropertyPortRow({
   linking,
   refusal = null,
   searchWords = "",
+  ...asAMenusTrigger
 }: {
   direction: "input" | "output";
   portName: string;
@@ -629,7 +633,7 @@ export function PropertyPortRow({
   /** What takes the link mark's column while nothing is linked, as the menu that wires a picture into the row; absent where its links are made on the canvas alone. */
   linking?: ReactNode;
   refusal?: string | null;
-}) {
+} & Omit<ComponentPropsWithRef<"div">, "children" | "className">) {
   const isLinked = linkedEnds.length > 0;
   const nameColumn = (
     <span className="flex h-[26px] min-w-0 items-center self-start pl-(--property-name-indent,0px)" data-property-port-name-column>
@@ -648,7 +652,7 @@ export function PropertyPortRow({
   );
   const name = pinCard === undefined ? nameColumn : <WithCardTooltip card={pinCard} control={nameColumn} side="bottom" align="start" sideOffset={PROPERTY_PIN_CARD_OFFSET_PX} />;
   return (
-    <div className="flex min-w-0 flex-col gap-0.5" data-properties-port={portName} data-properties-port-direction={direction}>
+    <div {...asAMenusTrigger} className="flex min-w-0 flex-col gap-0.5" data-properties-port={portName} data-properties-port-direction={direction}>
       <div className={cn("group/property-port -mx-1.5 grid min-w-0 items-start rounded-[4px] px-1.5 hover:bg-hover", PROPERTY_COLUMNS_CLASS_NAMES)} data-properties-port-row>
         {name}
         <div

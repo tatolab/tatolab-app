@@ -40,7 +40,13 @@ import type {
   PerformanceRecordingTotals,
   PerformanceRecordingsCompared,
   ListVideoCaptureDevicesToolResult,
+  ExternalControlsChange,
+  LearnExternalControlToolResult,
   ListColorSpacesToolResult,
+  ListExternalControlsToolResult,
+  KeyOfAKeyboard,
+  RemoteEventsAsked,
+  SetRemoteEventsToolResult,
   ProjectAssetListing,
   ProjectAssetsImported,
   AssetPreviewPicture,
@@ -194,6 +200,16 @@ export interface TatolabBackend {
   setOpenProjectTimeHeld(held: boolean): Promise<void>;
   /** The color spaces, displays, views and looks of the OpenColorIO setup this studio window's project takes its color from, as the runtime's `list_color_spaces` lists them; rejects in the runtime's own words, as for a setup that does not open. */
   listColorSpacesOfTheOpenProject(): Promise<ListColorSpacesToolResult>;
+  /** The MIDI devices connected, whether the runtime listens for OSC messages, and the bindings of this studio window's project, as the runtime's `list_external_controls` lists them; rejects in the runtime's own words. */
+  listExternalControlsOfTheOpenProject(): Promise<ListExternalControlsToolResult>;
+  /** The key a person presses, the control they move or the event another program sends next, as the runtime's `learn_external_control` answers it; rejects in the runtime's own words. */
+  learnAnExternalControl(): Promise<LearnExternalControlToolResult>;
+  /** Changes the controls of this studio window's project as `change` says, a binding by the person editing; rejects in the runtime's own words. */
+  changeTheExternalControlsOfTheOpenProject(change: ExternalControlsChange): Promise<void>;
+  /** Tells this window's project that `key` was pressed, `position` 1, or let go, 0; rejects in words while the project is not loaded. */
+  reportAKeyToTheOpenProject(key: KeyOfAKeyboard, position: 0 | 1): Promise<void>;
+  /** Takes or refuses the events other programs send this studio window's project as `asked`, answering the token they send with each; rejects in the runtime's own words, as for a port another program holds. */
+  setRemoteEventsOfTheOpenProject(asked: RemoteEventsAsked): Promise<SetRemoteEventsToolResult>;
   /** Ask the person for an OpenColorIO setup file in the desktop's open dialog, opened at the window's project folder, answering it by its `/`-separated path inside the project; `null` when they cancel, rejecting in Studio's words for a file outside the project. */
   chooseOcioFileOfTheOpenProject(): Promise<string | null>;
   /** The window's project taking its color from the OpenColorIO setup `ocio` names, by the person editing, one edit Undo takes back; `null` takes OCIO's ACES studio setup again. Rejects in the runtime's own words. */
@@ -381,6 +397,8 @@ export interface TatolabBackend {
   closePortViewer(portViewer: string): Promise<void>;
   /** Tell the app the `image_pixels` picture `portViewer` last sent has been read: a port viewer sends its next one only then. */
   tellTheAppPicturePixelsWereTaken(portViewer: string): Promise<void>;
+  /** Tell the app whether the window is on screen: the port viewers of one that is not are sent no picture, and the latest of each as it comes back. */
+  tellTheAppThePortViewersWindowIsOnScreen(isOnScreen: boolean): Promise<void>;
   /** Tell the runtime the display refreshed while the window showed `presentation.port_viewer`'s picture, resolving with whether such reports drive the project's beat and rejecting in the runtime's own words. */
   reportPortViewerPresentation(presentation: PortViewerPresentation): Promise<BeatAsAPresenterFindsIt>;
   /** Calls `listener` with each event of every port viewer the window opened; the returned function stops it. */
