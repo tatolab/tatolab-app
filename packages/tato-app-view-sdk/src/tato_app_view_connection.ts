@@ -32,6 +32,9 @@ import type {
   AudioCaptureDevicesReading,
   VideoCaptureDevicesReading,
   ColorSpacesReading,
+  ExternalControlLearning,
+  ExternalControlsChange,
+  ExternalControlsReading,
   PerformanceRecordingChange,
   PerformanceRecordingExporting,
   PerformanceRecordingBlock,
@@ -232,6 +235,12 @@ export interface TatoAppViewConnection {
   listVideoCaptureDevices(): Promise<VideoCaptureDevicesReading>;
   /** The color spaces, displays, views and looks of the OpenColorIO setup the project in `projectFolder` takes its color from, each by the name a Color transform takes, or why they were not listed. */
   listColorSpacesInTheProject(projectFolder: string): Promise<ColorSpacesReading>;
+  /** The MIDI devices connected, whether the runtime listens for OSC messages, and which control moves which input of the project in `projectFolder`, or why they were not listed. */
+  listExternalControlsInTheProject(projectFolder: string): Promise<ExternalControlsReading>;
+  /** Wait for a person to move a MIDI control or send an OSC message, and answer which, its `control` null once half a minute passed; refused where neither can be heard, and for a view a project brings. */
+  learnAnExternalControl(): Promise<ExternalControlLearning>;
+  /** Save or remove a binding of a control to an input of the project in `projectFolder`, as one change under undo, or turn listening for OSC messages on or off; refused in the runtime's own words, and for a view a project brings. */
+  changeTheExternalControlsOfTheProject(projectFolder: string, change: ExternalControlsChange): Promise<ViewAskDone>;
   /** Start recording the performance of the project in `projectFolder`, until it is stopped or reaches the longest a recording records for; refused in the runtime's own words, as with too little free on the disk. With `countsGraphicsWork` it counts what the graphics card does in each pass too, which slows the card a little. */
   startAPerformanceRecordingOfTheProject(projectFolder: string, countsGraphicsWork?: boolean): Promise<ViewAskDone>;
   /** Stop, rename, keep or delete the performance recording `recording`, by its id; refused in the runtime's own words, and for a view a project brings. */
@@ -495,6 +504,17 @@ export function connectToTatoAppOverPort(port: MessagePort): Promise<TatoAppView
           if (answer.kind === "color_spaces_listed") return { kind: "listed", listing: answer.listing };
           return { kind: "not_listed", because: answer.kind === "refused" ? answer.because : `Tato Studio answered with ${answer.kind}.` };
         }),
+      listExternalControlsInTheProject: (projectFolder) =>
+        ask({ kind: "list_external_controls_in_the_project", project_folder: projectFolder }).then((answer): ExternalControlsReading => {
+          if (answer.kind === "external_controls_listed") return { kind: "listed", listing: answer.listing };
+          return { kind: "not_listed", because: answer.kind === "refused" ? answer.because : `Tato Studio answered with ${answer.kind}.` };
+        }),
+      learnAnExternalControl: () =>
+        ask({ kind: "learn_an_external_control" }).then((answer): ExternalControlLearning => {
+          if (answer.kind === "external_control_learned") return { kind: "learned", learned: answer.learned };
+          return { kind: "not_learned", because: answer.kind === "refused" ? answer.because : `Tato Studio answered with ${answer.kind}.` };
+        }),
+      changeTheExternalControlsOfTheProject: (projectFolder, change) => ask({ kind: "change_the_external_controls_of_the_project", project_folder: projectFolder, change }).then(doneOf),
       startAPerformanceRecordingOfTheProject: (projectFolder, countsGraphicsWork = false) => ask({ kind: "start_a_performance_recording_of_the_project", project_folder: projectFolder, counts_graphics_work: countsGraphicsWork }).then(doneOf),
       changeAPerformanceRecording: (recording, change) => ask({ kind: "change_a_performance_recording", recording, change }).then(doneOf),
       exportAPerformanceRecording: (recording, suggestedName) =>

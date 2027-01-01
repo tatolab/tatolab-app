@@ -4,7 +4,7 @@
 // the runtime was down fills in; a listing that follows something else as well, such as the project's
 // history, is listed again each time that moves too.
 
-import { projectOcioChangesIn, type ColorSpacesReading } from "../studio_readings.js";
+import { transactionsHolding, type ColorSpacesReading } from "../studio_readings.js";
 import type { StopWatching, TatoAppViewConnection } from "../tato_app_view_connection.js";
 
 /** What the watch asks of the frame's connection besides the listing itself. */
@@ -45,6 +45,19 @@ export function watchARuntimeListing<Reading>(
   };
 }
 
+/**
+ * Calls `changed` each time the history of the project at `projectFolder` gains a transaction holding an operation named
+ * `operationName`, or an undo or a redo of one, after its first reading.
+ */
+export function watchTransactionsHolding(connection: Pick<TatoAppViewConnection, "watchProjectTransactions">, projectFolder: string, operationName: string, changed: () => void): StopWatching {
+  let changesSoFar: string | null = null;
+  return connection.watchProjectTransactions(projectFolder, (reading) => {
+    const changesNow = transactionsHolding(reading, operationName);
+    if (changesSoFar !== null && changesNow !== changesSoFar) changed();
+    changesSoFar = changesNow;
+  });
+}
+
 /** What watching a project's color spaces asks of the frame's connection. */
 export type ColorSpacesWatchedBy = Pick<TatoAppViewConnection, "watchListedComps" | "watchProjectTransactions" | "listColorSpacesInTheProject">;
 
@@ -54,13 +67,5 @@ export type ColorSpacesWatchedBy = Pick<TatoAppViewConnection, "watchListedComps
  * included, after the first reading of its history.
  */
 export function watchTheColorSpacesOfTheProject(connection: ColorSpacesWatchedBy, projectFolder: string, listener: (reading: ColorSpacesReading) => void): StopWatching {
-  const watchTheProjectsOcioChanges = (changed: () => void): StopWatching => {
-    let changesSoFar: string | null = null;
-    return connection.watchProjectTransactions(projectFolder, (reading) => {
-      const changesNow = projectOcioChangesIn(reading);
-      if (changesSoFar !== null && changesNow !== changesSoFar) changed();
-      changesSoFar = changesNow;
-    });
-  };
-  return watchARuntimeListing(connection, () => connection.listColorSpacesInTheProject(projectFolder), listener, watchTheProjectsOcioChanges);
+  return watchARuntimeListing(connection, () => connection.listColorSpacesInTheProject(projectFolder), listener, (listAgain) => watchTransactionsHolding(connection, projectFolder, "set_project_ocio", listAgain));
 }

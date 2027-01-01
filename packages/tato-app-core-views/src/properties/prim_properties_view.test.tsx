@@ -53,6 +53,7 @@ function thePropertiesOfThePrim(path: string, graph: CompGraph = theGraph()) {
       selected.push(selection);
       return Promise.resolve({ kind: "done" });
     },
+    listExternalControlsInTheProject: async () => ({ kind: "not_listed", because: "No runtime answers." }),
     transactInTheProject: (_folder: string, operations: readonly CompGraphAction[]) => {
       edits.push(operations);
       return Promise.resolve({ kind: "applied" });

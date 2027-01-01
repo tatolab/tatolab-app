@@ -9,6 +9,7 @@ import { mockNodeUiElementsBackendOf } from "./mock_node_ui_elements";
 import { mockPerformanceRecordingsBackendOf } from "./mock_performance_recordings_backend";
 import { mockLivePerformanceBackendOf } from "./mock_live_performance";
 import { mockColorSpacesBackendOf } from "./mock_color_spaces_backend";
+import { mockExternalControlsBackendOf } from "./mock_external_controls_backend";
 
 /** A backend whose commands change its own state and whose projects log on their own, so the window works in a browser. */
 export function createMockTatolabBackend(mockTatolabOptions: MockTatolabOptions): TatolabBackend {
@@ -20,6 +21,7 @@ export function createMockTatolabBackend(mockTatolabOptions: MockTatolabOptions)
     ...mockModulesBackendOf(simulation),
     ...mockSettingsAndUpdatesBackendOf(simulation),
     ...mockColorSpacesBackendOf(simulation),
+    ...mockExternalControlsBackendOf(simulation),
     ...mockPerformanceRecordingsBackendOf(simulation, mockTatolabOptions.performanceRecordings),
     ...mockLivePerformanceBackendOf(mockTatolabOptions.livePerformance, (compId) => statusAndRuntime.describeCompGraph(compId)),
     ...mockNodeUiElementsBackendOf(mockTatolabOptions.nodeUiElementsListing, mockTatolabOptions.projectNodeBodies),

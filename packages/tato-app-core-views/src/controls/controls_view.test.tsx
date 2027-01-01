@@ -36,6 +36,7 @@ function performDrawn({ openProject, graphPorts, answer }: { openProject: OpenPr
     watchOpenProject: (listener: (reading: OpenProjectReading) => void) => (listener(openProject), () => undefined),
     watchCompGraph: (_comp: string, listener: (reading: CompGraphReading) => void) => (listener(graph), () => undefined),
     watchCompInputValues: (_comp: string, listener: (reading: CompInputValuesReading) => void) => (listener(values), () => undefined),
+    listExternalControlsInTheProject: async () => ({ kind: "not_listed", because: "No runtime answers." }),
     transactInTheProject: async (_folder: string, operations: readonly CompGraphAction[]) => (sent.push(operations), answer),
   };
   const connection: TatoAppViewConnection = new Proxy(Object.create(null), { get: (_target, property) => Reflect.get(answers, property) ?? (() => () => undefined) });

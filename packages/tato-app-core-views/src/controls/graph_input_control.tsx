@@ -6,6 +6,7 @@ import { takesAControl, type ControlledInput } from "@tatolab/tato-app-view-sdk/
 import type { InputAddress } from "@tatolab/tato-app-view-sdk/pin_model/node_inputs";
 import { pinTypeWords, pinWords } from "@tatolab/tato-app-view-sdk/pin_model/pin_type_words";
 import { useMemo } from "react";
+import { InputThatLearnsAControl } from "../external_controls/learn_a_control";
 import { GRAPH_INPUT_VALUE_INPUT, LIFETIME_WORDS, WHY_NOTHING_SETS_THE_INPUT, type GraphInputOfTheComp } from "./graph_inputs_of_the_comp";
 
 /** The control Perform draws for `graphInput`'s value, the one its Graph Input node draws; `null` where it takes none, so Perform shows its value in words. */
@@ -25,21 +26,23 @@ export function GraphInputControl({ graphInput }: { graphInput: GraphInputOfTheC
   const address = graphInput.value_address;
   const controlled = useMemo(() => (address === null ? null : controlledValueOf(graphInput, address)), [graphInput, address]);
   return (
-    <li className="flex flex-col gap-2 rounded-lg border border-line px-3.5 py-3" data-graph-input={portName}>
-      <div className="flex items-center gap-2 text-xs">
-        <span className="min-w-0 truncate text-fg">
-          {portName}
-        </span>
-        <span className="ml-auto shrink-0 font-mono text-2xs text-fg-3">{graphInput.value_pin === null ? pinWords(null) : pinTypeWords(graphInput.value_pin.pin_type)}</span>
-      </div>
-      {address === null ? (
-        <p className="text-2xs text-fg-3" data-graph-input-not-set={portName}>
-          {WHY_NOTHING_SETS_THE_INPUT}
-        </p>
-      ) : (
-        <ValueOfTheGraphInput graphInput={graphInput} address={address} controlled={controlled} />
-      )}
-    </li>
+    <InputThatLearnsAControl address={address} pinType={graphInput.value_pin?.pin_type ?? null} inputWords={portName}>
+      <li className="flex flex-col gap-2 rounded-lg border border-line px-3.5 py-3" data-graph-input={portName}>
+        <div className="flex items-center gap-2 text-xs">
+          <span className="min-w-0 truncate text-fg">
+            {portName}
+          </span>
+          <span className="ml-auto shrink-0 font-mono text-2xs text-fg-3">{graphInput.value_pin === null ? pinWords(null) : pinTypeWords(graphInput.value_pin.pin_type)}</span>
+        </div>
+        {address === null ? (
+          <p className="text-2xs text-fg-3" data-graph-input-not-set={portName}>
+            {WHY_NOTHING_SETS_THE_INPUT}
+          </p>
+        ) : (
+          <ValueOfTheGraphInput graphInput={graphInput} address={address} controlled={controlled} />
+        )}
+      </li>
+    </InputThatLearnsAControl>
   );
 }
 

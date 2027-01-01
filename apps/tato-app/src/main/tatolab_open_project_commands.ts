@@ -1,5 +1,5 @@
 import path from "node:path";
-import { nodeFileStartingPointSchema, pendingChangeSettlingSchema, portViewerTargetThroughADisplayViewSchema, projectTransactionAuthorSchema } from "@tatolab/tato-app-view-sdk/studio_host/studio_reading_schemas";
+import { externalControlsChangeSchema, nodeFileStartingPointSchema, pendingChangeSettlingSchema, portViewerTargetThroughADisplayViewSchema, projectTransactionAuthorSchema } from "@tatolab/tato-app-view-sdk/studio_host/studio_reading_schemas";
 import { Data, Effect, Schema, type ManagedRuntime } from "effect";
 import type { BeatAsAPresenterFindsIt, JsonValue, OpenProjectReading, PoppedOutView, ProjectTransactionAuthor } from "../shared/tatolab_backend_contract.js";
 import { isAJsonObject, isAJsonValue } from "./json_on_the_wire.js";
@@ -8,7 +8,7 @@ import type { TatolabAppSharedState } from "./tatolab_app_shared_state.js";
 import { studioViewsOfTheOpenProject } from "./open_project_views.js";
 import { checkTheOpenProjectsFile, createANodeFileInTheOpenProject, listTheOpenProjectsFiles, readTheOpenProjectsFile, saveTheOpenProjectsFile } from "./open_project_files.js";
 import { importTheFilesThePersonChooses } from "./project_assets_imported_from_chosen_files.js";
-import { deleteAsset, listColorSpaces, readAssetPreview, relocateAsset, reloadProject, setNodeTypeGroup, setProjectOcio, setProjectTimeHeld, settleThePendingChange, undoOrRedo } from "./runtime_operations.js";
+import { changeExternalControls, deleteAsset, learnExternalControl, listColorSpaces, listExternalControls, readAssetPreview, relocateAsset, reloadProject, setNodeTypeGroup, setProjectOcio, setProjectTimeHeld, settleThePendingChange, undoOrRedo } from "./runtime_operations.js";
 import { chooseOcioFileOfTheProject } from "./project_ocio_file.js";
 import { aProjectOfTheProjectIsLoaded, loadedProjectsWhoseTimeIsNot } from "../shared/project_as_listed.js";
 import { projectFolderOfTheCompAWindowNames } from "./comp_of_one_project.js";
@@ -188,6 +188,9 @@ type OpenProjectCommandName =
   | "set_node_type_group_in_the_open_project"
   | "set_open_project_time_held"
   | "list_color_spaces_of_the_open_project"
+  | "list_external_controls_of_the_open_project"
+  | "learn_an_external_control"
+  | "change_the_external_controls_of_the_open_project"
   | "choose_ocio_file_of_the_open_project"
   | "set_ocio_of_the_open_project"
   | "read_the_person_editing_in_studio"
@@ -264,6 +267,13 @@ export function openProjectCommandHandlersOf(
     ),
     list_color_spaces_of_the_open_project: windowCommand(studioRuntime, "list_color_spaces_of_the_open_project", Schema.Undefined, (_commandArguments, commandFromWindow) =>
       ofTheWindowsProject(commandFromWindow, listColorSpaces),
+    ),
+    list_external_controls_of_the_open_project: windowCommand(studioRuntime, "list_external_controls_of_the_open_project", Schema.Undefined, (_commandArguments, commandFromWindow) =>
+      ofTheWindowsProject(commandFromWindow, listExternalControls),
+    ),
+    learn_an_external_control: windowCommand(studioRuntime, "learn_an_external_control", Schema.Undefined, (_commandArguments, commandFromWindow) => ofTheWindowsProject(commandFromWindow, learnExternalControl)),
+    change_the_external_controls_of_the_open_project: windowCommand(studioRuntime, "change_the_external_controls_of_the_open_project", externalControlsChangeSchema, (change, commandFromWindow) =>
+      byThePersonEditingInTheWindowsProject(commandFromWindow, (projectFolder, author) => changeExternalControls(projectFolder, change, author)),
     ),
     choose_ocio_file_of_the_open_project: windowCommand(studioRuntime, "choose_ocio_file_of_the_open_project", Schema.Undefined, (_commandArguments, commandFromWindow) =>
       ofTheWindowsProject(commandFromWindow, chooseOcioFileOfTheProject),

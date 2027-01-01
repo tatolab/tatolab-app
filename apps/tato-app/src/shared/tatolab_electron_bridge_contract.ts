@@ -25,7 +25,10 @@ import type {
   PerformanceRecordingTotals,
   PerformanceRecordingsCompared,
   ListVideoCaptureDevicesToolResult,
+  ExternalControlsChange,
+  LearnExternalControlToolResult,
   ListColorSpacesToolResult,
+  ListExternalControlsToolResult,
   ProjectAssetListing,
   ProjectAssetsImported,
   AssetPreviewPicture,
@@ -139,6 +142,9 @@ export const TATOLAB_COMMAND_NAMES = [
   "set_node_type_group_in_the_open_project",
   "set_open_project_time_held",
   "list_color_spaces_of_the_open_project",
+  "list_external_controls_of_the_open_project",
+  "learn_an_external_control",
+  "change_the_external_controls_of_the_open_project",
   "choose_ocio_file_of_the_open_project",
   "set_ocio_of_the_open_project",
   "check_for_tatolab_app_updates",
@@ -705,6 +711,12 @@ export type TatolabCommandSignatures = EveryCommandHasASignature<{
   set_open_project_time_held: { commandArguments: { held: boolean }; answer: null };
   /** From a studio window only: the runtime's `list_color_spaces` of the window's project, the color spaces, displays, views and looks of the OpenColorIO setup it takes its color from, as the contract types them; refused in the runtime's own words, as for a setup that does not open. */
   list_color_spaces_of_the_open_project: { commandArguments: undefined; answer: ListColorSpacesToolResult };
+  /** From a studio window only: the runtime's `list_external_controls` of the window's project, the contract's own answer. */
+  list_external_controls_of_the_open_project: { commandArguments: undefined; answer: ListExternalControlsToolResult };
+  /** The runtime's `learn_external_control`: the control a person moves next, its `control` null once half a minute passed. */
+  learn_an_external_control: { commandArguments: undefined; answer: LearnExternalControlToolResult };
+  /** From a studio window only: a binding of the window's project saved or removed by the person editing, or listening for OSC messages turned on or off. */
+  change_the_external_controls_of_the_open_project: { commandArguments: ExternalControlsChange; answer: null };
   /** From a studio window only: the desktop's open dialog for an OpenColorIO setup file, opened at the window's project folder, answering the file chosen by its `/`-separated path inside the project; `null` when the person cancels. Refused for a file outside the project. */
   choose_ocio_file_of_the_open_project: { commandArguments: undefined; answer: string | null };
   /** From a studio window only: the runtime's `set_project_ocio` of the window's project, naming `ocio`, a built-in setup by its `ocio://` name or an `.ocio` file by its path inside the project, by the person editing; `null` takes OCIO's ACES studio setup again. Refused in the runtime's own words, as for a path that holds no file. */

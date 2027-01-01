@@ -17,3 +17,10 @@ test("a_view_a_project_brings_records_its_project_but_changes_and_exports_no_rec
   expect((await served.compareTwoPerformanceRecordings("r1", "r2")).kind).toBe("not_read");
   expect((await served.exportATableComparingPerformanceRecordings("Node", "r1 and r2")).kind).toBe("not_exported");
 });
+
+test("a_view_a_project_brings_lists_its_projects_controls_but_learns_and_changes_none", async () => {
+  const served = hostServicesForAProjectsView(recordingHostServices().hostServices);
+  expect((await served.listExternalControlsInTheProject("/set")).kind).toBe("listed");
+  expect((await served.learnAnExternalControl()).kind).toBe("not_learned");
+  expect((await served.changeTheExternalControlsOfTheProject("/set", { kind: "remove_binding", binding: "a-uuid" })).kind).toBe("not_changed");
+});

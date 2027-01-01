@@ -50,6 +50,7 @@ async function thePropertiesOfTheFox({ saved = {}, isTimeWired = false }: { save
     watchCompInputValues: (_comp: string, listener: (reading: CompInputValuesReading) => void) => (listener(reading), () => undefined),
     watchSelection: (listener: (selection: StudioSelection) => void) => (listener({ kind: "node", comp: COMP, node: "fox" }), () => undefined),
     watchPortViewer: (target: PortViewerTarget, listener: (event: PortViewerEvent) => void) => (listeners.set(target.port, listener), () => undefined),
+    listExternalControlsInTheProject: async () => ({ kind: "not_listed", because: "No runtime answers." }),
     transactInTheProject: (_folder: string, operations: { input: string; value: JsonValue | null }[], { mode }: { mode: string }) => {
       sent.push(...operations.map(({ input, value }) => ({ input, value, mode })));
       return Promise.resolve({ kind: "applied", transaction: { history_position: 1 } });

@@ -49,6 +49,7 @@ import type { PortViewerDisplayView } from "./port_viewer_picture_description.js
 export type * from "./finished_pictures_readings.js";
 export type * from "./past_hour_readings.js";
 export type * from "./live_performance_readings.js";
+export type * from "./external_control_readings.js";
 export * from "./marketplace_readings.js";
 export * from "./pending_change_readings.js";
 export * from "./performance_recording_drawing_readings.js";
@@ -871,14 +872,14 @@ export type ProjectTransactions = {
 export type ProjectTransactionsReading = { kind: "read"; project_transactions: ProjectTransactions } | { kind: "not_read"; because: string };
 
 /**
- * The transactions of `reading` that named the project's OpenColorIO setup, its `set_project_ocio` and the undos and redos of one,
- * as one key, which changes only when such a transaction comes, so a listing of the setup is read again on that alone.
+ * The transactions of `reading` that hold an operation named `operationName`, such as `set_project_ocio`, and the undos and redos
+ * of one, as one key, which changes only when such a transaction comes, so what it changes is read again on that alone.
  */
-export function projectOcioChangesIn(reading: ProjectTransactionsReading): string {
+export function transactionsHolding(reading: ProjectTransactionsReading, operationName: string): string {
   if (reading.kind !== "read") return "";
-  const namesTheSetup = (operation: JsonValue): boolean => typeof operation === "object" && operation !== null && !Array.isArray(operation) && operation["operation"] === "set_project_ocio";
+  const isNamedSo = (operation: JsonValue): boolean => typeof operation === "object" && operation !== null && !Array.isArray(operation) && operation["operation"] === operationName;
   return reading.project_transactions.transactions
-    .filter((transaction) => transaction.operations.some(namesTheSetup))
+    .filter((transaction) => transaction.operations.some(isNamedSo))
     .map((transaction) => transaction.transaction)
     .join(" ");
 }
