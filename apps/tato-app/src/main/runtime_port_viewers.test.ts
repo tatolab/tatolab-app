@@ -230,6 +230,101 @@ test("a_window_that_lets_go_of_no_frame_holds_four_of_the_nodes_frames_while_ano
   expect(channelReaders[0]?.releasedHeldFrameIds).toEqual([...Array(16).keys()].map((index) => index + 4));
 });
 
+/** Have the camera's node write the Image frames `heldFrameIds` names, one a write, `afterEach` running once each was read where the port is read. */
+async function writeImageFrames({ channelReaders, writeAndSettle }: ReturnType<typeof runtimePortViewersHarness>, heldFrameIds: readonly number[], afterEach: () => void = () => undefined): Promise<void> {
+  for (const heldFrameId of heldFrameIds) {
+    // The channel keeps the latest message alone: one not read by the next write is gone.
+    channelReaders[0]?.messagesToRead.splice(0, Infinity, imageMessage({ ...DMA_BUF_FRAME, heldFrameId }));
+    await writeAndSettle();
+    afterEach();
+  }
+}
+
+const heldFrameIdsFrom = (first: number, last: number): number[] => [...Array(last - first + 1).keys()].map((index) => first + index);
+
+test("a_window_off_screen_is_sent_no_image_frame_and_holds_none_and_gets_the_newest_at_once_when_it_is_back", async () => {
+  const harness = runtimePortViewersHarness();
+  const { runtimePortViewers, channelReaders } = harness;
+  const studioWindow = new FakeWindowShowingPortViewers();
+  await runtimePortViewers.openAPortViewer(CAMERA_VIDEO, studioWindow);
+  let framesThePageLetGoOf = 0;
+  /** A page that draws nothing lets go of a frame only as it holds two newer. */
+  const letGoOfAllButTheTwoLatest = () => {
+    for (; framesThePageLetGoOf < studioWindow.imageFramesReceived.length - 2; framesThePageLetGoOf += 1) studioWindow.imageFramesReceived[framesThePageLetGoOf]?.letGo();
+  };
+  await writeImageFrames(harness, [1, 2], () => studioWindow.imageFramesReceived.at(-1)?.letGo());
+  framesThePageLetGoOf = 2;
+  const [channelReader] = channelReaders;
+  const readsMadeOnScreen = channelReader?.readsMade ?? 0;
+
+  runtimePortViewers.noticeAWindowIsOnScreen(studioWindow, false);
+  await writeImageFrames(harness, heldFrameIdsFrom(3, 302), letGoOfAllButTheTwoLatest);
+  expect({
+    framesRead: (channelReader?.readsMade ?? 0) - readsMadeOnScreen,
+    framesImportedAndSent: studioWindow.imageFramesReceived.length - 2,
+    framesHeld: studioWindow.imageFramesReceived.length - framesThePageLetGoOf,
+  }).toEqual({ framesRead: 0, framesImportedAndSent: 0, framesHeld: 0 });
+
+  runtimePortViewers.noticeAWindowIsOnScreen(studioWindow, true);
+  await settle();
+  expect(studioWindow.imageFramesReceived).toHaveLength(3);
+  studioWindow.imageFramesReceived.at(-1)?.letGo();
+  expect(channelReader?.releasedHeldFrameIds).toEqual([1, 2, 302]);
+});
+
+test("a_window_off_screen_takes_nothing_from_a_window_on_screen_showing_the_same_port_and_gets_the_last_frame_written_when_it_is_back", async () => {
+  const harness = runtimePortViewersHarness();
+  const { runtimePortViewers, channelReaders } = harness;
+  const minimizedWindow = new FakeWindowShowingPortViewers();
+  const windowOnASecondDisplay = new FakeWindowShowingPortViewers();
+  runtimePortViewers.noticeAWindowIsOnScreen(minimizedWindow, false);
+  await runtimePortViewers.openAPortViewer(CAMERA_VIDEO, minimizedWindow);
+  await runtimePortViewers.openAPortViewer(CAMERA_VIDEO, windowOnASecondDisplay);
+
+  await writeImageFrames(harness, heldFrameIdsFrom(1, 20), () => windowOnASecondDisplay.imageFramesReceived.at(-1)?.letGo());
+  expect(windowOnASecondDisplay.imageFramesReceived).toHaveLength(20);
+  expect(minimizedWindow.imageFramesReceived).toEqual([]);
+  // Only the last frame written is kept for it, as the port is not read again for a window that comes back.
+  expect(channelReaders[0]?.releasedHeldFrameIds).toEqual(heldFrameIdsFrom(1, 19));
+
+  runtimePortViewers.noticeAWindowIsOnScreen(minimizedWindow, true);
+  expect(minimizedWindow.imageFramesReceived).toHaveLength(1);
+  minimizedWindow.imageFramesReceived[0]?.letGo();
+  expect(channelReaders[0]?.releasedHeldFrameIds).toEqual(heldFrameIdsFrom(1, 20));
+
+  runtimePortViewers.noticeAWindowIsOnScreen(minimizedWindow, false);
+  await writeImageFrames(harness, [21], () => windowOnASecondDisplay.imageFramesReceived.at(-1)?.letGo());
+  runtimePortViewers.noticeAWindowIsOnScreen(windowOnASecondDisplay, false);
+  await writeImageFrames(harness, [22]);
+  expect(channelReaders[0]?.releasedHeldFrameIds).toEqual(heldFrameIdsFrom(1, 21));
+});
+
+test("a_window_opened_on_a_port_whose_windows_are_off_screen_is_handed_its_latest_frame_at_once", async () => {
+  const harness = runtimePortViewersHarness();
+  const minimizedWindow = new FakeWindowShowingPortViewers();
+  const windowOpened = new FakeWindowShowingPortViewers();
+  await harness.runtimePortViewers.openAPortViewer(CAMERA_VIDEO, minimizedWindow);
+  harness.runtimePortViewers.noticeAWindowIsOnScreen(minimizedWindow, false);
+  await writeImageFrames(harness, [1]);
+
+  await harness.runtimePortViewers.openAPortViewer(CAMERA_VIDEO, windowOpened);
+  await settle();
+  expect(windowOpened.imageFramesReceived).toHaveLength(1);
+  expect(minimizedWindow.imageFramesReceived).toEqual([]);
+});
+
+test.each(["audio", "level"])("a_window_off_screen_is_sent_every_message_of_a_port_that_writes_no_picture_as_its_%s", async (port) => {
+  const { runtimePortViewers, channelReaders, writeAndSettle } = runtimePortViewersHarness();
+  const studioWindow = new FakeWindowShowingPortViewers();
+  await runtimePortViewers.openAPortViewer({ ...CAMERA_VIDEO, port }, studioWindow);
+  runtimePortViewers.noticeAWindowIsOnScreen(studioWindow, false);
+  for (let written = 0; written < 5; written += 1) {
+    channelReaders[0]?.messagesToRead.push({ messageLayout: "bytes", timestampNs: written, skippedSinceLastRead: 0, imageFrame: null, payload: Buffer.alloc(8), ...NO_DESCRIPTOR_READING });
+    await writeAndSettle();
+  }
+  expect(studioWindow.portViewerEvents.map(({ kind }) => kind)).toEqual(Array(5).fill("message"));
+});
+
 test.each(["its port viewer closes", "its project loads again", "the app quits"])("a_frame_waiting_for_its_window_is_never_handed_over_once_%s", async (whatHappens) => {
   const { runtimePortViewers, channelReaders, writeAndSettle } = runtimePortViewersHarness();
   const blockedWindow = new FakeWindowShowingPortViewers();
@@ -274,6 +369,24 @@ test("a_port_viewer_whose_frames_electron_keeps_refusing_ends_saying_why_rather_
   await anotherFrameAt(4_100);
   expect(windowShowingPortViewers.portViewerEvents).toMatchObject([{ kind: "ended", recovery: "open_the_port_again" }]);
   expect(JSON.stringify(windowShowingPortViewers.portViewerEvents)).toContain("GPU is not available");
+});
+
+test("a_frame_electron_refused_before_its_window_went_off_screen_does_not_end_the_port_viewer_once_it_is_back", async () => {
+  const harness = runtimePortViewersHarness();
+  const { runtimePortViewers, channelReaders, clock } = harness;
+  const studioWindow = new FakeWindowShowingPortViewers();
+  await runtimePortViewers.openAPortViewer(CAMERA_VIDEO, studioWindow);
+  studioWindow.importRefusal = "GPU is not available";
+  await writeImageFrames(harness, [1]);
+  runtimePortViewers.noticeAWindowIsOnScreen(studioWindow, false);
+  await writeImageFrames(harness, [2]);
+
+  clock.nowMs = 60_000;
+  runtimePortViewers.noticeAWindowIsOnScreen(studioWindow, true);
+  await settle();
+  // The frame was tried and refused, and the port viewer stays open for the next one.
+  expect(channelReaders[0]?.releasedHeldFrameIds).toEqual([1, 2]);
+  expect(studioWindow.portViewerEvents).toEqual([]);
 });
 
 test("a_frame_that_crossed_as_cpu_memory_reaches_the_window_as_its_pixels_and_is_released_at_once", async () => {

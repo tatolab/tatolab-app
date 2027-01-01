@@ -9,7 +9,7 @@ import { createMockTatolabBackend } from "../../mock/mock_tatolab_backend";
 import { readMockTatolabOptions } from "../../mock/mock_tatolab_options";
 import { mockCompIdOf } from "../../mock/mock_comp_fixtures";
 import { studioLayoutStorageKey } from "./studio_shell/studio_layout";
-import { chooseFromTheMenuBar, mountedWindowOverTheMock, systemMenuBarOverTheMock, textOf, pressAsAPointerDoes, PULSE_STAGE_FOLDER, PULSE_STAGE_MAIN_COMP, coreViewPage, inTheCoreView, libraryRow, showTheLibraryInTheViewerArea, outlinerRow, outlinerRowIds, AREAS_OF_THE_COMPOSITION_LAYOUT, theAreasShownAre, keepThePulseStageLayout, cleanUpTheWindowsOfEarlierTests, tagOfTheStudiosControl, nodeTypesListingImageFile } from "./tatolab_window_view_test_support";
+import { chooseFromTheMenuBar, hideTheWindowsOfEarlierTestsAndLetTheirReadsSettle, mountedWindowOverTheMock, systemMenuBarOverTheMock, textOf, pressAsAPointerDoes, PULSE_STAGE_FOLDER, PULSE_STAGE_MAIN_COMP, coreViewPage, inTheCoreView, libraryRow, showTheLibraryInTheViewerArea, outlinerRow, outlinerRowIds, AREAS_OF_THE_COMPOSITION_LAYOUT, theAreasShownAre, keepThePulseStageLayout, cleanUpTheWindowsOfEarlierTests, tagOfTheStudiosControl, nodeTypesListingImageFile } from "./tatolab_window_view_test_support";
 import { fireInputControlEvent, type ControlledPin, type InputControlElement, type InputControlState, type NodeUiElementHost } from "@tatolab/tato-app-view-sdk/node_ui";
 import type { AssetPinValue } from "@tatolab/tato-app-view-sdk/pin_types";
 import { MOCK_STUDIO_VIEW_TYPE_ID, mockStudioViewListing } from "../../mock/mock_studio_view/mock_studio_view_listing";
@@ -236,6 +236,20 @@ describe("the studio", () => {
 
     await waitFor(() => expect(["code-files", "code", "code-comp-graph", "code-viewer"].map((areaId) => document.querySelector(`[data-studio-area="${areaId}"]`) !== null)).toEqual([true, true, true, true]));
     expect(document.querySelector('[data-studio-area="viewer"]')).toBeNull();
+  });
+
+  it("tells the app whether its window is on screen as it opens and each time that changes, whether or not it has the focus", async () => {
+    const toldOnScreen: boolean[] = [];
+    await mountedWindowOverTheMock("?platform=linux&open-project=pulse-stage", {
+      tellTheAppThePortViewersWindowIsOnScreen: async (isOnScreen) => {
+        toldOnScreen.push(isOnScreen);
+      },
+    });
+    window.dispatchEvent(new Event("blur"));
+    expect(toldOnScreen).toEqual([true]);
+    await hideTheWindowsOfEarlierTestsAndLetTheirReadsSettle();
+    document.dispatchEvent(new Event("visibilitychange"));
+    expect(toldOnScreen).toEqual([true, false, true]);
   });
 
   it("pops any area's view out into a window from its view-type menu, pinned to the comp shown and the selection, and says why where it is refused", async () => {

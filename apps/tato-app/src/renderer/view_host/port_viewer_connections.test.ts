@@ -10,6 +10,7 @@ function fakePortViewerBackend() {
   const imageFrameListeners: ((videoFrame: VideoFrame, frameFacts: PortViewerImageFrameFacts) => void)[] = [];
   const closedPortViewers: string[] = [];
   const picturePixelsTakenOf: string[] = [];
+  const onScreenTold: boolean[] = [];
   const presentationsReported: PortViewerPresentation[] = [];
   const refreshesAskedFor: ((refreshedAtMs: number) => void)[] = [];
   let openRefusal: string | null = null;
@@ -24,6 +25,9 @@ function fakePortViewerBackend() {
       },
       tellTheAppPicturePixelsWereTaken: async (portViewer: string) => {
         picturePixelsTakenOf.push(portViewer);
+      },
+      tellTheAppThePortViewersWindowIsOnScreen: async (isOnScreen: boolean) => {
+        onScreenTold.push(isOnScreen);
       },
       reportPortViewerPresentation: async (presentation: PortViewerPresentation) => {
         presentationsReported.push(presentation);
@@ -50,6 +54,7 @@ function fakePortViewerBackend() {
     sendAnImageFrame: (videoFrame: VideoFrame, frameFacts: PortViewerImageFrameFacts) => imageFrameListeners.forEach((listener) => listener(videoFrame, frameFacts)),
     closedPortViewers,
     picturePixelsTakenOf,
+    onScreenTold,
     refuseToOpen: (refusal: string) => {
       openRefusal = refusal;
     },
@@ -82,6 +87,13 @@ test("a port viewer's events and frames reach the connection that opened it, and
 
   expect(eventsHeard).toEqual(["image_frame", "message", "reopening"]);
   expect(frameForNoConnection.closes()).toBe(1);
+});
+
+test("the app is told each time the window comes on screen or goes off it", () => {
+  const fake = fakePortViewerBackend();
+  const connections = new PortViewerConnections(fake.backend, fake.display);
+  for (const isOnScreen of [true, false, true]) connections.tellTheAppTheWindowIsOnScreen(isOnScreen);
+  expect(fake.onScreenTold).toEqual([true, false, true]);
 });
 
 test("an end ends the connection once, and closing a connection closes its port viewer", async () => {
