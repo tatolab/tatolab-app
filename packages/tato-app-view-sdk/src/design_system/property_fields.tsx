@@ -1,6 +1,6 @@
 import { cn } from "cn";
 import { ChevronDown, ChevronRight, Ellipsis, FolderOpen, Link2, Plus, RotateCcw, Unlink, X } from "lucide-react";
-import { Fragment, useId, useState, type ReactNode } from "react";
+import { Fragment, useId, useState, type ComponentPropsWithRef, type ReactNode } from "react";
 import type { ControlDataAttributes } from "./support/control_data_attributes";
 import { useWordsEditedInPlace } from "./support/words_edited_in_place";
 import { WithCardTooltip, WithControlTooltip } from "./control_tooltip";
@@ -597,6 +597,7 @@ export function PropertyPortRow({
   linking,
   refusal = null,
   searchWords = "",
+  ...asAMenusTrigger
 }: {
   direction: "input" | "output";
   portName: string;
@@ -632,7 +633,7 @@ export function PropertyPortRow({
   /** What takes the link mark's column while nothing is linked, as the menu that wires a picture into the row; absent where its links are made on the canvas alone. */
   linking?: ReactNode;
   refusal?: string | null;
-}) {
+} & Omit<ComponentPropsWithRef<"div">, "children" | "className">) {
   const isLinked = linkedEnds.length > 0;
   const nameColumn = (
     <span className="flex h-[26px] min-w-0 items-center self-start pl-(--property-name-indent,0px)" data-property-port-name-column>
@@ -651,7 +652,7 @@ export function PropertyPortRow({
   );
   const name = pinCard === undefined ? nameColumn : <WithCardTooltip card={pinCard} control={nameColumn} side="bottom" align="start" sideOffset={PROPERTY_PIN_CARD_OFFSET_PX} />;
   return (
-    <div className="flex min-w-0 flex-col gap-0.5" data-properties-port={portName} data-properties-port-direction={direction}>
+    <div {...asAMenusTrigger} className="flex min-w-0 flex-col gap-0.5" data-properties-port={portName} data-properties-port-direction={direction}>
       <div className={cn("group/property-port -mx-1.5 grid min-w-0 items-start rounded-[4px] px-1.5 hover:bg-hover", PROPERTY_COLUMNS_CLASS_NAMES)} data-properties-port-row>
         {name}
         <div
