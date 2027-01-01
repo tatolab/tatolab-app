@@ -134,7 +134,7 @@ function OscRows({ osc, change }: { osc: ListExternalControlsToolResult["osc"]; 
   );
 }
 
-/** The project's controls in one place: the MIDI devices connected, whether OSC is listened for, whether other programs' events are taken, and each control with what it moves, changed or removed here. */
+/** The project's controls in one place: the MIDI devices connected, each control with what it moves, changed or removed here, whether OSC is listened for, and whether other programs' events are taken. */
 export function ControlsPanel({ controls, nodes }: { controls: ExternalControlsOfTheProject; nodes: readonly CompGraphNode[] }) {
   const { reading, change, listAgain } = controls;
   useEffect(listAgain, [listAgain]);
@@ -151,8 +151,6 @@ export function ControlsPanel({ controls, nodes }: { controls: ExternalControlsO
       <p className="text-2xs text-fg-3" data-midi-devices="">
         {devicesHeard.length > 0 ? `MIDI: ${devicesHeard.map((device) => device.name).join(", ")}` : (midiUnavailableBecause ?? "No MIDI controller is connected.")}
       </p>
-      <OscRows osc={osc} change={change} />
-      {remoteEvents !== undefined && remoteEvents !== null && <RemoteEventsRows remoteEvents={remoteEvents} setRemoteEvents={controls.setRemoteEvents} />}
       {bindings.length === 0 ? (
         <p className="text-2xs text-fg-3">Right-click an input and choose Learn a control, then press a key or move a control.</p>
       ) : (
@@ -162,6 +160,8 @@ export function ControlsPanel({ controls, nodes }: { controls: ExternalControlsO
           ))}
         </ul>
       )}
+      <OscRows osc={osc} change={change} />
+      {remoteEvents !== undefined && remoteEvents !== null && <RemoteEventsRows remoteEvents={remoteEvents} setRemoteEvents={controls.setRemoteEvents} />}
     </section>
   );
 }
