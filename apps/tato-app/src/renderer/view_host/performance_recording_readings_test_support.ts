@@ -70,6 +70,7 @@ export function theTwoCompared(a: string, b: string): PerformanceRecordingsCompa
     ],
     more_times: false,
     input_values: null,
+    packages_that_differ: null,
   };
 }
 

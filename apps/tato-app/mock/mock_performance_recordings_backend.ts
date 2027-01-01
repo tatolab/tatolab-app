@@ -131,8 +131,8 @@ export function mockPerformanceRecordingsBackendOf(simulation: MockTatolabSimula
   const markersAddedById = new Map<string, MockMarker[]>();
   const contentsById = new Map<string, MockPerformanceRecordingContents>();
   const contentsOf = (id: string): MockPerformanceRecordingContents => {
-    const ended = listedAs(id)?.ended;
-    if (ended === undefined) throw `no saved recording is named \`${id}\``;
+    const ended = listedAs(id)?.ended ?? null;
+    if (ended === null) throw `no saved recording is named \`${id}\``;
     const contents = contentsById.get(id) ?? mockPerformanceRecordingContentsOf(Number(ended.recorded_for_ms), Number(ended.events?.lost ?? 0), markersAddedById.get(id) ?? [], id === DRAWN_IN_FULL, recordings.some((recording) => recording.recording_id === id && recording.counts_graphics_work === true));
     contentsById.set(id, contents);
     return contents;

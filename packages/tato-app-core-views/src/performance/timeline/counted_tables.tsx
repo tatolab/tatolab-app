@@ -64,13 +64,13 @@ function CountsTable<Row>({ rows, whatOf, columns, nameHeading, more, moreWords 
   return (
     <>
       <p className="sticky left-0 w-fit px-3 py-1.5 text-2xs text-fg-3">Counted over the whole recording.</p>
-      <table className="w-full table-fixed border-collapse text-2xs" style={{ minWidth: `${22 + columns.length * 6.5}rem` }} data-recording-counted="">
+      <table className="w-full table-fixed border-collapse text-2xs" data-recording-counted="">
         <thead className="sticky top-0 z-1 bg-studio-area-header text-fg-3">
           <tr>
-            <th scope="col" className="sticky left-0 bg-studio-area-header py-1 pl-3 text-left font-normal">
+            <th scope="col" className="sticky left-0 w-48 bg-studio-area-header py-1 pl-3 text-left font-normal @2xl/recording-timeline:w-64">
               {nameHeading}
             </th>
-            <th scope="col" className="py-1 text-left font-normal">
+            <th scope="col" className="w-28 py-1 text-left font-normal">
               Pass
             </th>
             <th scope="col" className="hidden w-28 py-1 text-left font-normal @2xl/recording-timeline:table-cell">
