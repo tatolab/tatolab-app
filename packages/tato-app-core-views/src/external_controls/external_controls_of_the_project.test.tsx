@@ -153,13 +153,13 @@ test("a controller plugged in later can be learned from the menu, and the shown 
   }
 });
 
-test("learning the control an input already follows changes that binding, its low and high kept", async () => {
-  const perform = await performOver({ ...CONTROLLER_CONNECTED, bindings: [EXPOSURE_ON_THE_KNOB] });
+test.each([["follow", "toggle"], ["hold", "hold"]] as const)("a press learned for an input that is already to %s it changes that binding to %s, its low and high kept", async (behaviorBefore, behavior) => {
+  const perform = await performOver({ ...CONTROLLER_CONNECTED, bindings: [{ ...EXPOSURE_ON_THE_KNOB, behavior: behaviorBefore }] });
   await perform.rightClickTheInput();
   await perform.press("[data-learn-a-control]");
   await perform.moveTheControl({ kind: "learned", learned: { control: KNOB, acted_as_a_button: true } });
   const { binding, control, target, low, high } = EXPOSURE_ON_THE_KNOB;
-  expect(perform.changes).toEqual([{ kind: "set_binding", binding: { binding, control, target, behavior: "toggle", low, high } }]);
+  expect(perform.changes).toEqual([{ kind: "set_binding", binding: { binding, control, target, behavior, low, high } }]);
 });
 
 test("the OSC port can be changed while OSC is off, so a taken one is no dead end", async () => {
