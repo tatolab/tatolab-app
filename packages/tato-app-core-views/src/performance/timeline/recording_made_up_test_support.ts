@@ -117,7 +117,7 @@ export function blockMadeUp({ from_ns: fromNs, to_ns: toNs }: PerformanceRecordi
 }
 
 function totalMadeUp(total: Pick<TotalOfRecordedBlocks, "name" | "kind" | "row" | "inside_of" | "block_count">, lasted: number, own: number, median: number, longest: number): TotalOfRecordedBlocks {
-  return { ...total, node: "Scene Render", lasted_ns_in_all: lasted * MS, lasted_ns_outside_of_those_inside: own * MS, median_lasted_ns: median * MS, longest_lasted_ns: longest * MS, median_graphics_work: null, bytes_uploaded_in_all: null };
+  return { ...total, node: "Scene Render", lasted_ns_in_all: lasted * MS, lasted_ns_outside_of_those_inside: own * MS, median_lasted_ns: median * MS, longest_lasted_ns: longest * MS, median_graphics_work: null, graphics_work_in_all: null };
 }
 
 const COUNTED_NOTHING: WorkOfAGraphicsPass = {
@@ -129,6 +129,7 @@ const COUNTED_NOTHING: WorkOfAGraphicsPass = {
   triangles: null,
   triangles_after_clipping: null,
   pixel_shader_runs: null,
+  pixel_shader_runs_for_each_pixel: null,
   dispatches: null,
   workgroups: null,
   compute_shader_runs: null,
@@ -141,7 +142,7 @@ const COUNTED_NOTHING: WorkOfAGraphicsPass = {
 
 /** What the graphics card did in a pass that drew `triangles` into a picture of 1920 by 1080, its pixel shader running twice for each pixel. */
 export function drawingMadeUp(triangles: number): WorkOfAGraphicsPass {
-  return { ...COUNTED_NOTHING, draws: 24, instances: 120, picture_width: 1920, picture_height: 1080, vertices: 3 * triangles, triangles, triangles_after_clipping: triangles - 1_000, pixel_shader_runs: 2 * 1920 * 1080 };
+  return { ...COUNTED_NOTHING, draws: 24, instances: 120, picture_width: 1920, picture_height: 1080, vertices: 3 * triangles, triangles, triangles_after_clipping: triangles - 1_000, pixel_shader_runs: 2 * 1920 * 1080, pixel_shader_runs_for_each_pixel: 2 };
 }
 
 /** What it did in one that computed, and uploaded 3 MB. */

@@ -25,7 +25,7 @@ const SAVED: SavedRecordingOnTheWire = {
 const { ended: _ended, ...BEGUN } = SAVED;
 const UNDER_WAY: SavedRecordingOnTheWire = { ...BEGUN, recording_id: "r2", name: "Virtual set, 16:20", bytes: 13_000_000, so_far: { recorded_for_ms: 7_200, events: { recorded: 21_000, lost: 0 } } };
 
-const took = (milliseconds: number): TimesOfRecordedBlocks => ({ block_count: 1, lasted_ns_in_all: milliseconds * MS, median_lasted_ns: milliseconds * MS, ninety_ninth_lasted_ns: milliseconds * MS, longest_lasted_ns: 2 * milliseconds * MS, median_graphics_work: null });
+const took = (milliseconds: number): TimesOfRecordedBlocks => ({ block_count: 1, lasted_ns_in_all: milliseconds * MS, median_lasted_ns: milliseconds * MS, ninety_ninth_lasted_ns: milliseconds * MS, longest_lasted_ns: 2 * milliseconds * MS, median_graphics_work: null, graphics_work_in_all: null });
 const COMPARED: PerformanceRecordingsCompared = {
   pictures: { a: null, b: { node: "Scene Render", row: 1, picture_count: 9, per_second: 60, median_gap_ns: 16 * MS, ninety_ninth_gap_ns: 17 * MS, longest_gap_ns: 20 * MS } },
   times: [
@@ -239,8 +239,8 @@ test("what the graphics card did in each pass of the node chosen is compared cou
   const counted: PerformanceRecordingsCompared = {
     ...COMPARED,
     times: [
-      { ...bloom, a: { ...took(4), median_graphics_work: drawingMadeUp(9_000) }, b: { ...took(1), median_graphics_work: { ...drawingMadeUp(6_500), picture_width: 960, picture_height: 540 } } },
-      { ...bloom, name: "Lighting", a: took(4), b: { ...took(4), median_graphics_work: COMPUTING_MADE_UP } },
+      { ...bloom, a: { ...took(4), median_graphics_work: drawingMadeUp(9_000) }, b: { ...took(1), median_graphics_work: { ...drawingMadeUp(6_500), picture_width: 960, picture_height: 540, pixel_shader_runs_for_each_pixel: 8 } } },
+      { ...bloom, name: "Lighting", a: took(4), b: { ...took(4), median_graphics_work: { ...COMPUTING_MADE_UP, bytes_uploaded: 0 }, graphics_work_in_all: COMPUTING_MADE_UP } },
       { ...bloom, name: "Fog", a: took(4), b: took(4) },
     ],
   };
@@ -257,9 +257,10 @@ test("what the graphics card did in each pass of the node chosen is compared cou
     ["Pixel runs", "4,147,200", "4,147,200", "0"],
     ["Runs per pixel", "2.00", "8.00", "+6.00"],
   ]);
-  expect(countsOf("Lighting").slice(-2)).toEqual([
+  expect(countsOf("Lighting").slice(-3), "one upload in all is told from one on each tick").toEqual([
     ["Compute runs", "not counted", "2,073,600", ""],
-    ["Uploaded", "none noted", "3 MB", ""],
+    ["Uploaded", "none noted", "0 B", ""],
+    ["Uploaded in all", "none noted", "3 MB", ""],
   ]);
   expect(countsOf("Fog")).toEqual([]);
 });

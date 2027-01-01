@@ -99,7 +99,18 @@ function numberOrNull(answered: number | bigint | null | undefined): number | nu
   return answered == null ? null : Number(answered);
 }
 
-function graphicsWorkFrom(work: WorkOfAGraphicsPassOnTheWire | null | undefined): WorkOfAGraphicsPass | null {
+/** How often the pixel shader of the one pass `work` is of ran for each pixel; `null` for one that draws nothing, or into pictures of several sizes. */
+function runsForEachPixelIn(work: WorkOfAGraphicsPassOnTheWire | null | undefined): number | null {
+  const pixels = Number(work?.picture_width ?? 0) * Number(work?.picture_height ?? 0);
+  return work?.pixel_shader_runs == null || pixels === 0 ? null : Number(work.pixel_shader_runs) / pixels;
+}
+
+/** How often a pixel shader ran for each pixel, of what the runtime answers for each thousand. */
+function runsForEachPixelOfAThousand(answered: number | bigint | null | undefined): number | null {
+  return answered == null ? null : Number(answered) / 1_000;
+}
+
+function graphicsWorkFrom(work: WorkOfAGraphicsPassOnTheWire | null | undefined, runsForEachPixel: number | null): WorkOfAGraphicsPass | null {
   if (work == null) return null;
   return {
     draws: numberOrNull(work.draws),
@@ -110,6 +121,7 @@ function graphicsWorkFrom(work: WorkOfAGraphicsPassOnTheWire | null | undefined)
     triangles: numberOrNull(work.triangles),
     triangles_after_clipping: numberOrNull(work.triangles_after_clipping),
     pixel_shader_runs: numberOrNull(work.pixel_shader_runs),
+    pixel_shader_runs_for_each_pixel: runsForEachPixel,
     dispatches: numberOrNull(work.dispatches),
     workgroups: numberOrNull(work.workgroups),
     compute_shader_runs: numberOrNull(work.compute_shader_runs),
@@ -143,7 +155,7 @@ export function blockOfARecordingFrom(answer: ReadRecordedBlockToolResult): Effe
     core_it_began_on: answer.core_it_began_on ?? null,
     core_it_ended_on: answer.core_it_ended_on ?? null,
     median_lasted_ns: Number(answer.median_lasted_ns),
-    graphics_work: graphicsWorkFrom(answer.graphics_work),
+    graphics_work: graphicsWorkFrom(answer.graphics_work, runsForEachPixelIn(answer.graphics_work)),
     of_its_name: { count: ofItsName.count, began_after_ns: namedBegan, lasted_ns: namedLasted, depth: ofItsName.next(Uint16Array) },
     running_at_the_same_time: answer.running_at_the_same_time.map(({ row, overlap_ns, block_count, name, began_after_ns, lasted_ns }) => ({
       row,
@@ -173,8 +185,8 @@ export function totalsOfARecordingFrom({ totals, more }: TotalRecordedBlocksTool
       lasted_ns_outside_of_those_inside: Number(total.lasted_ns_outside_of_those_inside),
       median_lasted_ns: Number(total.median_lasted_ns),
       longest_lasted_ns: Number(total.longest_lasted_ns),
-      median_graphics_work: graphicsWorkFrom(total.median_graphics_work),
-      bytes_uploaded_in_all: numberOrNull(total.bytes_uploaded_in_all),
+      median_graphics_work: graphicsWorkFrom(total.median_graphics_work, runsForEachPixelOfAThousand(total.median_pixel_shader_runs_for_each_thousand_pixels)),
+      graphics_work_in_all: graphicsWorkFrom(total.graphics_work_in_all, null),
     })),
     more,
   };
@@ -194,7 +206,8 @@ function timesOfOneSideFrom(times: CompareRecordingsToolResult["times"][number][
     median_lasted_ns: Number(times.median_lasted_ns),
     ninety_ninth_lasted_ns: Number(times.ninety_ninth_lasted_ns),
     longest_lasted_ns: Number(times.longest_lasted_ns),
-    median_graphics_work: graphicsWorkFrom(times.median_graphics_work),
+    median_graphics_work: graphicsWorkFrom(times.median_graphics_work, runsForEachPixelOfAThousand(times.median_pixel_shader_runs_for_each_thousand_pixels)),
+    graphics_work_in_all: graphicsWorkFrom(times.graphics_work_in_all, null),
   };
 }
 

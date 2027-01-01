@@ -74,10 +74,10 @@ export function lengthWords(milliseconds: number): string {
   return seconds % 60 === 0 ? minutes : `${minutes} ${seconds % 60} s`;
 }
 
-/** When a recording began, as "Today, 15:31", "Yesterday, 9:02" or "Dec 28, 15:31", the time as this computer writes it. */
-export function whenItBeganWords(beganAtMs: number, nowMs: number): string {
+/** When a recording began, as "Today, 15:31", "Yesterday, 9:02" or "Dec 28, 15:31", the time as this computer writes it, `to_the_second` where two of one minute are to be told apart. */
+export function whenItBeganWords(beganAtMs: number, nowMs: number, precision: "to_the_minute" | "to_the_second" = "to_the_minute"): string {
   const began = new Date(beganAtMs);
-  const time = began.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
+  const time = began.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit", ...(precision === "to_the_second" ? { second: "2-digit" } : {}) });
   const daysAgo = calendarDaysBefore(beganAtMs, nowMs);
   if (daysAgo <= 0) return `Today, ${time}`;
   if (daysAgo === 1) return `Yesterday, ${time}`;

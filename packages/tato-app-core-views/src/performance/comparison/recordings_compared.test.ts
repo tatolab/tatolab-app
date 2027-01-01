@@ -4,7 +4,7 @@ import { drawingMadeUp, MS, picturesMadeUp } from "../timeline/recording_made_up
 import { durationWords } from "../timeline/recorded_words";
 import { comparedNodesOf, differenceWords, figuresOfThePictures, tableOfEverythingCompared, theNodeThatDiffersMost, whatDiffersBetween, withTheSidesSwapped } from "./recordings_compared";
 
-const took = (milliseconds: number): TimesOfRecordedBlocks => ({ block_count: 2, lasted_ns_in_all: milliseconds * 2 * MS, median_lasted_ns: milliseconds * MS, ninety_ninth_lasted_ns: milliseconds * MS, longest_lasted_ns: milliseconds * MS, median_graphics_work: null });
+const took = (milliseconds: number): TimesOfRecordedBlocks => ({ block_count: 2, lasted_ns_in_all: milliseconds * 2 * MS, median_lasted_ns: milliseconds * MS, ninety_ninth_lasted_ns: milliseconds * MS, longest_lasted_ns: milliseconds * MS, median_graphics_work: null, graphics_work_in_all: null });
 
 const time = (name: string, kind: ComparedTimesOfRecordedBlocks["kind"], node: string | null, a: number | null, b: number | null, inside_of: number | null = null): ComparedTimesOfRecordedBlocks => ({ name, kind, node, inside_of, a: a === null ? null : took(a), b: b === null ? null : took(b) });
 
@@ -112,8 +112,8 @@ test("a recording that counts the graphics card's work differs from one that doe
   const compared: PerformanceRecordingsCompared = { ...COMPARED, times: opaque === undefined ? [] : [{ ...opaque, b: { ...took(2), median_graphics_work: drawingMadeUp(9_000) } }] };
   expect(whatDiffersBetween(recordings, compared).thatDiffer).toContainEqual({ what: "Recorded with", a: null, b: "card's work counted" });
   const lines = tableOfEverythingCompared(recordings, compared, { a: null, b: null }).split("\r\n");
-  expect(lines).toContain('Render,Opaque,,Graphics passes,"Triangles, median of the ticks that had any",,,9000,');
-  expect(lines).toContain('Render,Opaque,,Graphics passes,"Picture, median of the ticks that had any",pixels,,2073600,');
+  expect(lines).toContain('Render,Opaque,,Graphics passes,"Triangles, median of each tick",,,9000,');
+  expect(lines).toContain('Render,Opaque,,Graphics passes,"Picture, median of each tick",pixels,,2073600,');
 });
 
 test("the table has a line for each figure, times in milliseconds, a name with a comma or a quote quoted", () => {

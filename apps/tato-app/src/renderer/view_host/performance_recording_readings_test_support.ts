@@ -56,12 +56,12 @@ export function aBlockBeginningAt(beganAfterNs: number): PerformanceRecordingBlo
 /** The totals of a part that one run fills. */
 export function totalsOfThePart({ from_ns, to_ns }: PerformanceRecordingPart): PerformanceRecordingTotals {
   const lasted = to_ns - from_ns;
-  return { totals: [{ name: "Scene Render", kind: "node", row: 1, node: "Scene Render", inside_of: null, block_count: 1, lasted_ns_in_all: lasted, lasted_ns_outside_of_those_inside: lasted, median_lasted_ns: lasted, longest_lasted_ns: lasted, median_graphics_work: null, bytes_uploaded_in_all: null }], more: false };
+  return { totals: [{ name: "Scene Render", kind: "node", row: 1, node: "Scene Render", inside_of: null, block_count: 1, lasted_ns_in_all: lasted, lasted_ns_outside_of_those_inside: lasted, median_lasted_ns: lasted, longest_lasted_ns: lasted, median_graphics_work: null, graphics_work_in_all: null }], more: false };
 }
 
 /** Two recordings compared, in which `a` and `b` name the one step each had alone. */
 export function theTwoCompared(a: string, b: string): PerformanceRecordingsCompared {
-  const times = { block_count: 1, lasted_ns_in_all: 5, median_lasted_ns: 5, ninety_ninth_lasted_ns: 5, longest_lasted_ns: 5, median_graphics_work: null };
+  const times = { block_count: 1, lasted_ns_in_all: 5, median_lasted_ns: 5, ninety_ninth_lasted_ns: 5, longest_lasted_ns: 5, median_graphics_work: null, graphics_work_in_all: null };
   return {
     pictures: { a: null, b: null },
     times: [

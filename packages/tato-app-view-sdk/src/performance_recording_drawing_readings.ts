@@ -117,6 +117,8 @@ export type WorkOfAGraphicsPass = {
   /** Those left once the ones outside the picture were dropped and the ones across its edge cut. */
   triangles_after_clipping: number | null;
   pixel_shader_runs: number | null;
+  /** How often it ran for each pixel of the picture, or pictures, the pass drew into. */
+  pixel_shader_runs_for_each_pixel: number | null;
   dispatches: number | null;
   /** The workgroups those dispatches were of in all. */
   workgroups: number | null;
@@ -184,8 +186,8 @@ export type TotalOfRecordedBlocks = {
   longest_lasted_ns: number;
   /** The middle one of each count of what the graphics card did in them; `null` where the recording has none. */
   median_graphics_work: WorkOfAGraphicsPass | null;
-  /** How many bytes they uploaded to the graphics card in all; `null` for those that upload none. */
-  bytes_uploaded_in_all: number | null;
+  /** Each count added up, but for the sizes of their pictures and the runs for each pixel. */
+  graphics_work_in_all: WorkOfAGraphicsPass | null;
 };
 
 /** What the time of a part of a performance recording went to, as the runtime's `total_recorded_blocks` answers it. */
@@ -206,6 +208,8 @@ export type TimesOfRecordedBlocks = {
   longest_lasted_ns: number;
   /** The middle one of each count of what the graphics card did on one of those ticks; `null` where the recording has none. */
   median_graphics_work: WorkOfAGraphicsPass | null;
+  /** Each count added up over the whole recording, but for the sizes of their pictures and the runs for each pixel. */
+  graphics_work_in_all: WorkOfAGraphicsPass | null;
 };
 
 /** The blocks of one name, node and kind, inside of the same others, in two performance recordings; a side with none is `null`. */
