@@ -112,6 +112,8 @@ export type WorkOfAGraphicsPass = {
   picture_height: number | null;
   /** The vertices its draws were made of, one drawn twice counted twice. */
   vertices: number | null;
+  /** How many times the vertex shader ran, which a card may do once for a vertex several triangles share. */
+  vertex_shader_runs: number | null;
   /** The triangles those made, or the lines or points. */
   triangles: number | null;
   /** Those left once the ones outside the picture were dropped and the ones across its edge cut. */

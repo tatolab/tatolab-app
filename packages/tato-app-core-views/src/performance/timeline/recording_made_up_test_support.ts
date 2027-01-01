@@ -127,6 +127,7 @@ const COUNTED_NOTHING: WorkOfAGraphicsPass = {
   picture_width: null,
   picture_height: null,
   vertices: null,
+  vertex_shader_runs: null,
   triangles: null,
   triangles_after_clipping: null,
   pixel_shader_runs: null,
@@ -143,7 +144,7 @@ const COUNTED_NOTHING: WorkOfAGraphicsPass = {
 
 /** What the graphics card did in a pass that drew `triangles` into a picture of 1920 by 1080, its pixel shader running twice for each pixel. */
 export function drawingMadeUp(triangles: number): WorkOfAGraphicsPass {
-  return { ...COUNTED_NOTHING, draws: 24, instances: 120, picture_width: 1920, picture_height: 1080, vertices: 3 * triangles, triangles, triangles_after_clipping: triangles - 1_000, pixel_shader_runs: 2 * 1920 * 1080, pixel_shader_runs_for_each_pixel: 2 };
+  return { ...COUNTED_NOTHING, draws: 24, instances: 120, picture_width: 1920, picture_height: 1080, vertices: 3 * triangles, vertex_shader_runs: 2 * triangles, triangles, triangles_after_clipping: triangles - 1_000, pixel_shader_runs: 2 * 1920 * 1080, pixel_shader_runs_for_each_pixel: 2 };
 }
 
 /** What it did in one that computed, and uploaded 3 MB. */
