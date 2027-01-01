@@ -1,12 +1,12 @@
 import type { StopWatching, TatoAppViewConnection, ViewAskDone } from "@tatolab/tato-app-view-sdk";
-import { LatestPortViewerPictureDrawnEachAnimationFrame, newGestureIdempotencyKey } from "@tatolab/tato-app-view-sdk";
+import { newGestureIdempotencyKey } from "@tatolab/tato-app-view-sdk";
 import { FieldMenu, MenuSingleChoiceGroup } from "@tatolab/tato-app-view-sdk/design_system/menus";
 import { PortPlaceholder } from "@tatolab/tato-app-view-sdk/design_system/port_placeholder";
 import { ToggleIconButton } from "@tatolab/tato-app-view-sdk/design_system/toggle_icon_button";
 import { useViewReading, useViewReadingSoFar } from "@tatolab/tato-app-view-sdk/design_system/view_readings";
 import type { GraphAddress } from "@tatolab/tato-app-view-sdk/pin_model/node_inputs";
 import type { ProjectGraphTransactionApplying, CompGraph, CompGraphAction, CompGraphNode, CompGraphReading, CompTabAddress, ProjectBeforeAChangeReading } from "@tatolab/tato-app-view-sdk/studio_readings";
-import { Move3d, MousePointer2, Rotate3d, Scale3d, TriangleAlert, type LucideIcon } from "lucide-react";
+import { Grid3x3, Move3d, MousePointer2, PictureInPicture2, Rotate3d, Scale3d, TriangleAlert, type LucideIcon } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
 import { HELD_AFTER_THE_COMMIT_MS } from "../properties/prim_property_value_source";
 import { CoreViewFrame } from "../shared/core_view_page";
@@ -42,7 +42,10 @@ import { LightGizmos } from "./light_gizmos";
 import { isReportedWhereItWasLeft, placementEditedOf, sendingOfADrag, transformOfThePlacement, type DragSending } from "./placement_edited";
 import { cameraPlacementOf, facingTheSide, FIRST_ORBIT_CAMERA, framedOn, orbitCameraAt, orbitCameraTransform, orbited, panned, zoomed, type OrbitCamera, type ViewSide } from "./orbit_camera";
 import { gizmoDragBegun, gizmoDragMovedTo, gizmoHandlesDrawn, hasTheDragChangedThePose, type GizmoAxis, type GizmoDrag, type GizmoHandleDrawn, type GizmoPlacement, type GizmoTool, type PrimPose, type SceneTool } from "./scene_gizmo";
-import { EDITOR_VIEW_INPUTS, EDITOR_VIEW_OUTPUT, LOOKED_THROUGH_INPUT, nodeOfThePrim, sceneChainInto, sceneViewSubjectOf, selectedPathOf, type ObjectOfANode, type SceneViewSubject } from "./scene_view_subject";
+import { useThePictureOfAPort } from "./picture_of_a_port";
+import { RenderedPicture } from "./rendered_picture";
+import { useWhatIsShownWithTheScene, type ShownWithTheScene } from "./scene_shown_settings";
+import { DRAWN_IN_THE_SCENE_INPUTS, drawsTheGridAndOutlines, EDITOR_VIEW_INPUTS, EDITOR_VIEW_OUTPUT, hasARenderedPicture, LOOKED_THROUGH_INPUT, nodeOfThePrim, sceneChainInto, sceneViewSubjectOf, selectedPathOf, type ObjectOfANode, type SceneViewSubject } from "./scene_view_subject";
 import { holdsAModelWhosePartMayBeMissing, missingObjectOfTheModel, type MissingObjectOfAModel } from "./missing_object_of_a_model";
 import { normalized } from "./vectors";
 import { useAssetsOfTheProject } from "../shared/use_assets_of_the_project";
@@ -91,39 +94,6 @@ function sendingWordsOf(applying: ProjectGraphTransactionApplying): string | nul
 function viewAskDoneOf(applying: ProjectGraphTransactionApplying): ViewAskDone {
   const because = sendingWordsOf(applying);
   return because === null ? { kind: "done" } : { kind: "refused", because };
-}
-
-/** The editor view's picture, drawn from its port on a canvas fitted whole into the view, the latest frame each animation frame. */
-function useTheEditorViewPicture(connection: TatoAppViewConnection, compId: string, nodeId: string): { canvasRef: React.RefObject<HTMLCanvasElement | null>; hasAPicture: boolean; ended: string | null } {
-  const canvasRef = useRef<HTMLCanvasElement>(null);
-  const [hasAPicture, setHasAPicture] = useState(false);
-  const [ended, setEnded] = useState<string | null>(null);
-  useEffect(() => {
-    const canvas = canvasRef.current;
-    if (canvas === null) return;
-    setHasAPicture(false);
-    setEnded(null);
-    const pictureDrawn = new LatestPortViewerPictureDrawnEachAnimationFrame(canvas, (_picture, isDrawn) => setHasAPicture(isDrawn));
-    const endedBecause = (because: string) => {
-      pictureDrawn.dropTheWaitingPicture();
-      // The last picture is the node's from before it stopped, so it is not shown as if it were live.
-      setHasAPicture(false);
-      setEnded(because);
-    };
-    const stopWatching = connection.watchPortViewer(
-      { comp: compId, node_id: nodeId, port: EDITOR_VIEW_OUTPUT },
-      (event) => {
-        if (event.kind === "image_frame" || event.kind === "image_pixels") pictureDrawn.drawOnTheNextAnimationFrame(event);
-        else if (event.kind === "ended") endedBecause(event.because);
-      },
-      endedBecause,
-    );
-    return () => {
-      stopWatching();
-      pictureDrawn.dropTheWaitingPicture();
-    };
-  }, [connection, compId, nodeId]);
-  return { canvasRef, hasAPicture, ended };
 }
 
 /** The size the editor view is drawn at: the surface's, in the screen's own pixels. */
@@ -187,6 +157,7 @@ function SceneSurface({
   setCamera,
   throughCamera,
   onCameraLeft,
+  shown: shownWithTheScene,
   isOnlyLookedAt = false,
 }: {
   connection: TatoAppViewConnection;
@@ -211,6 +182,7 @@ function SceneSurface({
   throughCamera: string | null;
   /** The view no longer looks through a camera, and looks from `seenFrom`. */
   onCameraLeft: (seenFrom: OrbitCamera) => void;
+  shown: ShownWithTheScene;
   /** Whether a press picks nothing, as on the scene before a change, which is looked at and never edited. */
   isOnlyLookedAt?: boolean;
 }) {
@@ -222,7 +194,7 @@ function SceneSurface({
   // Numbered from a start of this view's own, so a pick an earlier view or another Scene view sent isn't taken for this one's.
   const pickRequests = useRef(Math.floor(Math.random() * 1_000_000));
   const [pickAwaited, setPickAwaited] = useState<number | null>(null);
-  const { canvasRef, hasAPicture, ended } = useTheEditorViewPicture(connection, compId, renderer.id);
+  const { canvasRef, hasAPicture, ended } = useThePictureOfAPort(connection, compId, renderer.id, EDITOR_VIEW_OUTPUT);
   const reported = editorViewReportedBy(renderer);
   const projectFolder = graphAddress.project_folder;
 
@@ -263,6 +235,18 @@ function SceneSurface({
   const moveTheView = (moved: (before: OrbitCamera) => OrbitCamera) => (cameraThrough === null ? setCamera(moved) : through.move(moved));
   const canPickACopy = renderer.ports.inputs.some((port) => port.name === EDITOR_VIEW_INPUTS.copy);
   useEffect(() => sender?.set({ [EDITOR_VIEW_INPUTS.prim]: selectedPath, ...(canPickACopy ? { [EDITOR_VIEW_INPUTS.copy]: selectedCopy } : {}) }), [sender, selectedPath, selectedCopy, canPickACopy]);
+
+  const areOutlinesInTheScene = drawsTheGridAndOutlines(renderer);
+  const cameraThroughPath = cameraThrough?.path ?? null;
+  useEffect(() => {
+    if (!areOutlinesInTheScene || size === null) return;
+    sender?.set({
+      [DRAWN_IN_THE_SCENE_INPUTS.ground_grid]: shownWithTheScene.ground_grid,
+      [DRAWN_IN_THE_SCENE_INPUTS.outlines]: !isOnlyLookedAt,
+      [DRAWN_IN_THE_SCENE_INPUTS.through_camera]: cameraThroughPath,
+      [DRAWN_IN_THE_SCENE_INPUTS.pixels_per_point]: window.devicePixelRatio || 1,
+    });
+  }, [sender, areOutlinesInTheScene, shownWithTheScene.ground_grid, isOnlyLookedAt, cameraThroughPath, size]);
 
   const selectThePrim = useCallback(
     (path: string) => {
@@ -306,9 +290,9 @@ function SceneSurface({
   const gizmoTool = tool === "select" || (tool === "scale" && cameraSelected !== undefined) ? null : tool;
   const drivenBy = gizmoTool === null ? null : (edited?.drivenBy(gizmoTool) ?? null);
   const handles = reported !== null && gizmoTool !== null && drivenBy === null && shownPlacement !== null ? gizmoHandlesDrawn(reported, shownPlacement, gizmoTool) : [];
-  const lights = isOnlyLookedAt ? [] : (reported?.lights ?? []).map((light): LightSeen => (light.path === selectedPath && shownPlacement !== null ? { ...light, ...shownPlacement } : light));
-
-  const cameras = isOnlyLookedAt ? [] : (reported?.cameras ?? []).filter((each) => each !== cameraThrough).map((each): CameraSeen => (each.path === selectedPath && shownPlacement !== null ? { ...each, ...shownPlacement } : each));
+  const areOutlinesDrawnHere = !isOnlyLookedAt && !areOutlinesInTheScene;
+  const lights = !areOutlinesDrawnHere ? [] : (reported?.lights ?? []).map((light): LightSeen => (light.path === selectedPath && shownPlacement !== null ? { ...light, ...shownPlacement } : light));
+  const cameras = !areOutlinesDrawnHere ? [] : (reported?.cameras ?? []).filter((each) => each !== cameraThrough).map((each): CameraSeen => (each.path === selectedPath && shownPlacement !== null ? { ...each, ...shownPlacement } : each));
 
   useEffect(() => {
     const frameThePickedPrim = (event: KeyboardEvent) => {
@@ -444,16 +428,6 @@ function SceneSurface({
             data-scene-waiting=""
           />
         )}
-        {objectsMissing.length > 0 && (
-          <ul className="pointer-events-none absolute inset-x-2 bottom-2 flex flex-col items-start gap-1" data-scene-objects-missing="">
-            {objectsMissing.map((missing) => (
-              <li key={missing.model.id} className="flex max-w-full items-center gap-1.5 rounded-md border border-line bg-raised px-2 py-1 text-xs text-warn-text shadow-md" data-scene-object-missing={missing.model.name}>
-                <TriangleAlert className="size-3.5 shrink-0" strokeWidth={1.75} aria-hidden />
-                <span className="min-w-0 truncate">{`${missing.name} is not being driven: ${nodeTitle(missing.model.name, missing.model.type)} can't find it in ${missing.file}`}</span>
-              </li>
-            ))}
-          </ul>
-        )}
         {reported !== null && (handles.length > 0 || lights.length > 0 || cameras.length > 0 || cameraThrough !== null) && (
           <svg className="absolute inset-0 size-full" viewBox={`0 0 ${reported.width} ${reported.height}`} preserveAspectRatio="xMidYMid meet" pointerEvents="none" aria-hidden="true">
             {cameraThrough !== null && <PictureEdges reported={reported} camera={cameraThrough} />}
@@ -464,6 +438,19 @@ function SceneSurface({
             </g>
           </svg>
         )}
+        <div className="pointer-events-none absolute inset-x-2 bottom-2 flex items-end justify-end gap-2">
+          {objectsMissing.length > 0 && (
+            <ul className="flex min-w-0 flex-1 flex-col items-start gap-1" data-scene-objects-missing="">
+              {objectsMissing.map((missing) => (
+                <li key={missing.model.id} className="flex max-w-full items-center gap-1.5 rounded-md border border-line bg-raised px-2 py-1 text-xs text-warn-text shadow-md" data-scene-object-missing={missing.model.name}>
+                  <TriangleAlert className="size-3.5 shrink-0" strokeWidth={1.75} aria-hidden />
+                  <span className="min-w-0 truncate">{`${missing.name} is not being driven: ${nodeTitle(missing.model.name, missing.model.type)} can't find it in ${missing.file}`}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+          {shownWithTheScene.rendered_picture && hasARenderedPicture(renderer) && <RenderedPicture connection={connection} comp={compId} renderer={renderer} />}
+        </div>
         {/* Over the lights' and cameras' lines, which would strike through the words. */}
         {instancesSelected !== undefined && <InstancesSelectedLabel graph={graph} node={instancesSelected.node} />}
         {reported !== null && instancesSelected !== undefined && <InstancePickedLabel node={instancesSelected.node} reported={reported} />}
@@ -474,8 +461,8 @@ function SceneSurface({
   );
 }
 
-/** The Scene view's frame: the view's name in its header, and its toolbar holding the tools, one chosen, then Before and After where a change waits, the menu of Scene Renders where there is one, and the scene's cameras. */
-function SceneFrame({ connection, tool, onToolChosen, beforeOrAfter, rendererMenu, cameraMenu, children }: { connection: TatoAppViewConnection; tool: SceneTool; onToolChosen: (tool: SceneTool) => void; beforeOrAfter: ReactNode; rendererMenu: ReactNode; cameraMenu: ReactNode; children: ReactNode }) {
+/** The Scene view's frame: the view's name in its header, and its toolbar holding the tools, one chosen, then what is shown with the scene, Before and After where a change waits, the menu of Scene Renders where there is one, and the scene's cameras. */
+function SceneFrame({ connection, tool, onToolChosen, beforeOrAfter, shownButtons, rendererMenu, cameraMenu, children }: { connection: TatoAppViewConnection; tool: SceneTool; onToolChosen: (tool: SceneTool) => void; beforeOrAfter: ReactNode; shownButtons: ReactNode; rendererMenu: ReactNode; cameraMenu: ReactNode; children: ReactNode }) {
   return (
     <CoreViewFrame
       connection={connection}
@@ -494,6 +481,7 @@ function SceneFrame({ connection, tool, onToolChosen, beforeOrAfter, rendererMen
               data-scene-tool-button={each.tool}
             />
           ))}
+          {shownButtons}
           {beforeOrAfter}
           {rendererMenu}
           {cameraMenu}
@@ -502,6 +490,28 @@ function SceneFrame({ connection, tool, onToolChosen, beforeOrAfter, rendererMen
     >
       {children}
     </CoreViewFrame>
+  );
+}
+
+/** The buttons showing and hiding what `renderer` can show with its scene. */
+function ShownWithTheSceneButtons({ renderer, shown, onShown }: { renderer: CompGraphNode; shown: ShownWithTheScene; onShown: (change: Partial<ShownWithTheScene>) => void }) {
+  return (
+    <>
+      {drawsTheGridAndOutlines(renderer) && (
+        <ToggleIconButton icon={Grid3x3} label="Ground grid" tooltipWhileOn="Hide the ground grid" tooltipWhileOff="Show the ground grid" isOn={shown.ground_grid} onToggled={(isOn) => onShown({ ground_grid: isOn })} data-scene-ground-grid-button="" />
+      )}
+      {hasARenderedPicture(renderer) && (
+        <ToggleIconButton
+          icon={PictureInPicture2}
+          label="Rendered picture"
+          tooltipWhileOn={`Hide what ${nodeTitle(renderer.name, renderer.type)}'s camera sees`}
+          tooltipWhileOff={`Show what ${nodeTitle(renderer.name, renderer.type)}'s camera sees`}
+          isOn={shown.rendered_picture}
+          onToggled={(isOn) => onShown({ rendered_picture: isOn })}
+          data-scene-rendered-picture-button=""
+        />
+      )}
+    </>
   );
 }
 
@@ -588,6 +598,7 @@ interface HowTheSceneIsSeen {
   /** The path of the scene's camera a Scene Render is looked at through, `null` while it is looked at freely. */
   readonly throughCameraOf: (rendererId: string) => string | null;
   readonly lookThroughACamera: (rendererId: string, path: string | null) => void;
+  readonly shown: ShownWithTheScene;
   readonly isOnlyLookedAt?: boolean;
 }
 
@@ -654,6 +665,7 @@ function SceneOfTheGraph({
       setCamera={setCamera}
       throughCamera={throughCameraOf(subject.renderer.id)}
       onCameraLeft={leaveTheCamera}
+      shown={seen.shown}
       isOnlyLookedAt={isOnlyLookedAt}
     />
   );
@@ -768,7 +780,8 @@ export function SceneView({ connection }: { connection: TatoAppViewConnection })
   const [throughCameras, setThroughCameras] = useState<Readonly<Record<string, string | null>>>({});
   const throughCameraOf = useCallback((rendererId: string) => throughCameras[rendererId] ?? null, [throughCameras]);
   const lookThroughACamera = useCallback((rendererId: string, path: string | null) => setThroughCameras((held) => ({ ...held, [rendererId]: path })), []);
-  const seen: HowTheSceneIsSeen = { tool, cameraOf, moveTheCameraOf, throughCameraOf, lookThroughACamera };
+  const [shown, show] = useWhatIsShownWithTheScene(connection);
+  const seen: HowTheSceneIsSeen = { tool, cameraOf, moveTheCameraOf, throughCameraOf, lookThroughACamera, shown };
   const subject = compId === null || graphReading?.kind !== "read" ? null : sceneViewSubjectOf(graphReading.graph, chosenRenderers[compId] ?? null);
   const rendererMenu =
     compId !== null && subject !== null && subject.kind !== "no_editor_view" && subject.renderers.length > 1 ? (
@@ -792,7 +805,7 @@ export function SceneView({ connection }: { connection: TatoAppViewConnection })
       <SegmentedChoiceControl label={`Before or after: ${change.request_text}`} choices={BEFORE_AND_AFTER} chosen={beforeOrAfter} onChosen={chooseBeforeOrAfter} dataAttributeOfEachSegment="data-scene-before-or-after" />
     );
   return (
-    <SceneFrame connection={connection} tool={tool} onToolChosen={setTool} beforeOrAfter={beforeAndAfter} rendererMenu={rendererMenu} cameraMenu={cameraMenu}>
+    <SceneFrame connection={connection} tool={tool} onToolChosen={setTool} beforeOrAfter={beforeAndAfter} shownButtons={subject?.kind === "scene" ? <ShownWithTheSceneButtons renderer={subject.renderer} shown={shown} onShown={show} /> : null} rendererMenu={rendererMenu} cameraMenu={cameraMenu}>
       <RefusalOfTheLatestAskBar refusal={cameraRefusal} />
       {body}
     </SceneFrame>
