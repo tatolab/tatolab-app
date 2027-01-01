@@ -239,8 +239,10 @@ export interface TatoAppViewConnection {
   listColorSpacesInTheProject(projectFolder: string): Promise<ColorSpacesReading>;
   /** The MIDI devices connected, whether the runtime listens for OSC messages, and which control moves which input of the project in `projectFolder`, or why they were not listed. */
   listExternalControlsInTheProject(projectFolder: string): Promise<ExternalControlsReading>;
-  /** Wait for a person to press a key, move a MIDI control or send an OSC message, or another program to send an event, and answer which, its `control` null once half a minute passed; refused for a view a project brings. */
+  /** Wait for a person to press a key, move a MIDI control or send an OSC message, or another program to send an event, and answer which, its `control` null once half a minute passed; refused for a key Studio already uses, and for a view a project brings. */
   learnAnExternalControl(): Promise<ExternalControlLearning>;
+  /** End the learn under way, which then answers no control. */
+  stopLearningAnExternalControl(): void;
   /** Save or remove a binding of a control to an input of the project in `projectFolder`, as one change under undo, or turn listening for OSC messages on or off; refused in the runtime's own words, and for a view a project brings. */
   changeTheExternalControlsOfTheProject(projectFolder: string, change: ExternalControlsChange): Promise<ViewAskDone>;
   /** Turn taking the events other programs send the project in `projectFolder` on or off, answering the token they send with each; refused in the runtime's own words, and for a view a project brings. */
@@ -518,6 +520,7 @@ export function connectToTatoAppOverPort(port: MessagePort): Promise<TatoAppView
           if (answer.kind === "external_control_learned") return { kind: "learned", learned: answer.learned };
           return { kind: "not_learned", because: answer.kind === "refused" ? answer.because : `Tato Studio answered with ${answer.kind}.` };
         }),
+      stopLearningAnExternalControl: () => void ask({ kind: "stop_learning_an_external_control" }),
       changeTheExternalControlsOfTheProject: (projectFolder, change) => ask({ kind: "change_the_external_controls_of_the_project", project_folder: projectFolder, change }).then(doneOf),
       setRemoteEventsOfTheProject: (projectFolder, asked) =>
         ask({ kind: "set_remote_events_of_the_project", project_folder: projectFolder, asked }).then((answer): RemoteEventsSetting => {

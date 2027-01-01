@@ -250,8 +250,8 @@ export interface StudioViewHostServices {
   listColorSpacesInTheProject(projectFolder: string): Promise<ColorSpacesReading>;
   /** The MIDI devices connected, whether the runtime listens for OSC messages, and the bindings of the window's project, when `projectFolder` names it; refused for any other folder, or in the runtime's own words. */
   listExternalControlsInTheProject(projectFolder: string): Promise<ExternalControlsReading>;
-  /** The control a person moves next, its `control` null once half a minute passed; refused where none can be heard. */
-  learnAnExternalControl(): Promise<ExternalControlLearning>;
+  /** The control a person moves next, its `control` null once half a minute passed or `ended` aborted; refused where none can be heard, or for a key Studio already uses. */
+  learnAnExternalControl(ended: AbortSignal): Promise<ExternalControlLearning>;
   /** Change the controls of the window's project, when `projectFolder` names it, as `change` says, by the person editing; refused for any other folder, or in the runtime's own words. */
   changeTheExternalControlsOfTheProject(projectFolder: string, change: ExternalControlsChange): Promise<ProjectChanging>;
   /** Take or refuse the events other programs send the window's project, when `projectFolder` names it, as `asked`; refused for any other folder, or in the runtime's own words. */

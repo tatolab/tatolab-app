@@ -4,7 +4,7 @@ import type { InputAddress } from "@tatolab/tato-app-view-sdk/pin_model/node_inp
 import type { PinType } from "@tatolab/tato-app-view-sdk/pin_type_readings";
 import type { ExternalControlTarget } from "@tatolab/tato-app-view-sdk/studio_readings";
 import { SlidersVertical, Unlink } from "lucide-react";
-import { Fragment, useContext, useEffect, type ReactElement } from "react";
+import { Fragment, useContext, useEffect, useRef, type ReactElement, type RefObject } from "react";
 import { RefusalOfTheLatestAskBar } from "../shared/refusal_of_the_latest_ask";
 import { ExternalControlsContext, type ExternalControlsOfTheProject, type TargetLearning } from "./external_controls_of_the_project";
 import { behaviorOfAControlLearnedForAnAction, behaviorOfALearnedControl, controlWords, isATargetOnTheInput, learnablePartsOf, targetOfTheInput } from "./learnable_inputs";
@@ -40,16 +40,23 @@ function learnableAction(action: string): LearnableTarget {
 }
 
 /** The choices on a row's controls: learn one for each of `learnable`, and remove each control that moves what `isOfTheRow` tells. */
-function ControlChoicesOfTheRow({ controls, learnable, isOfTheRow }: { controls: ExternalControlsOfTheProject; learnable: readonly LearnableTarget[]; isOfTheRow: (target: ExternalControlTarget) => boolean }) {
+function ControlChoicesOfTheRow({ controls, wasALearnChosen, learnable, isOfTheRow }: { controls: ExternalControlsOfTheProject; wasALearnChosen: RefObject<boolean>; learnable: readonly LearnableTarget[]; isOfTheRow: (target: ExternalControlTarget) => boolean }) {
   const { listAgain } = controls;
   useEffect(listAgain, [listAgain]);
+  useEffect(() => {
+    wasALearnChosen.current = false;
+  }, [wasALearnChosen]);
+  const learn = (learning: TargetLearning): void => {
+    wasALearnChosen.current = true;
+    controls.learn(learning);
+  };
   const whyNot = whyNoControlIsLearned(controls);
   const bindings = controls.reading?.kind === "listed" ? controls.reading.listing.bindings.filter(({ target }) => isOfTheRow(target)) : [];
   return (
     <>
       {learnable.map(({ key, choiceWords, learning }) =>
         whyNot === null ? (
-          <RightClickMenuItem key={key} icon={SlidersVertical} onChosen={() => controls.learn(learning)} data-learn-a-control={key}>
+          <RightClickMenuItem key={key} icon={SlidersVertical} onChosen={() => learn(learning)} data-learn-a-control={key}>
             {choiceWords}
           </RightClickMenuItem>
         ) : (
@@ -76,13 +83,14 @@ function ControlChoicesOfTheRow({ controls, learnable, isOfTheRow }: { controls:
  */
 export function InputThatLearnsAControl({ address, pinType, inputWords, action = null, children }: { address: InputAddress | null; pinType: PinType | null; inputWords: string; action?: string | null; children: ReactElement }) {
   const controls = useContext(ExternalControlsContext);
+  const wasALearnChosen = useRef(false);
   if (controls === null || address === null || pinType === null) return children;
   const learnable = action === null ? learnablePartsOfTheInput(address, pinType, inputWords) : [learnableAction(action)];
   if (learnable.length === 0) return children;
   const isOfTheRow = (target: ExternalControlTarget): boolean => (action === null ? isATargetOnTheInput(target, address) : target.kind === "action" && target.action === action);
   return (
-    // The row takes no focus back, so the key pressed next is learned rather than typed into its field.
-    <RightClickMenu label={`${inputWords} controls`} returnsFocusToTheRowOnClosing={false} choices={<ControlChoicesOfTheRow controls={controls} learnable={learnable} isOfTheRow={isOfTheRow} />}>
+    // Once a learn is chosen the row takes no focus back, so the key pressed next is learned rather than typed into its field.
+    <RightClickMenu label={`${inputWords} controls`} returnsFocusToTheRowOnClosing={() => !wasALearnChosen.current} choices={<ControlChoicesOfTheRow controls={controls} wasALearnChosen={wasALearnChosen} learnable={learnable} isOfTheRow={isOfTheRow} />}>
       {children}
     </RightClickMenu>
   );
@@ -106,7 +114,7 @@ export function LearningBar({ controls }: { controls: ExternalControlsOfTheProje
     <>
       <div role="status">
         {learning !== null && (
-          <div className="flex items-center gap-3 border-b border-line bg-well px-3.5 py-2 text-xs text-fg" data-learning-a-control="">
+          <div className="flex items-center gap-3 border-b border-line bg-well px-3.5 py-2 text-xs text-fg" data-learning-a-control={learning.words}>
             <span className="min-w-0 flex-1">
               Press a key, turn a knob, press a pad, or send an OSC message or an event for {learning.words}.
             </span>

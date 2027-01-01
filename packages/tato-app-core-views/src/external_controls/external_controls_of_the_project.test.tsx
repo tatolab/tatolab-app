@@ -53,6 +53,7 @@ function answering<Shape>(fields: Record<string, unknown>): Shape {
 async function performOver(listing: ListExternalControlsToolResult, changeAnswer: Record<string, unknown> = { kind: "done" }) {
   const changes: ExternalControlsChange[] = [];
   const remoteEventsAsked: RemoteEventsAsked[] = [];
+  const learnsStopped: number[] = [];
   const learns: ((learning: ExternalControlLearning) => void)[] = [];
   const port = aGraphPort("value", { pin_type: { type: "float" }, flow: "value", value: 1, value_comes_from: "saved" });
   const graph: CompGraphReading = {
@@ -68,6 +69,7 @@ async function performOver(listing: ListExternalControlsToolResult, changeAnswer
     watchCompInputValues: (_comp: string, listener: (reading: CompInputValuesReading) => void) => (listener(values), () => undefined),
     listExternalControlsInTheProject: async (): Promise<ExternalControlsReading> => ({ kind: "listed", listing: listed.now }),
     learnAnExternalControl: () => new Promise<ExternalControlLearning>((resolve) => learns.push(resolve)),
+    stopLearningAnExternalControl: () => learnsStopped.push(learns.length),
     changeTheExternalControlsOfTheProject: async (_folder: string, change: ExternalControlsChange) => (changes.push(change), changeAnswer),
     setRemoteEventsOfTheProject: async (_folder: string, asked: RemoteEventsAsked): Promise<RemoteEventsSetting> => (remoteEventsAsked.push(asked), { kind: "set", set: { remote_events: { taking: asked.taking, port: 9020, from_other_machines: false }, token: THE_TOKEN } }),
   };
@@ -92,6 +94,7 @@ async function performOver(listing: ListExternalControlsToolResult, changeAnswer
   return {
     holder,
     changes,
+    learnsStopped,
     remoteEventsAsked,
     typeIn,
     listed,
@@ -118,6 +121,7 @@ test("a learn canceled binds nothing when a control moves later, and one nothing
   await perform.rightClickTheInput();
   await perform.press("[data-learn-a-control]");
   await perform.press("[data-stop-learning]");
+  expect(perform.learnsStopped).toEqual([1]);
   await perform.moveTheControl({ kind: "learned", learned: { control: KNOB, acted_as_a_button: false } });
   expect(perform.changes).toEqual([]);
 

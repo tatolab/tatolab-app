@@ -4,6 +4,7 @@
 
 import type { ExternalControlBindingListed, KeyOfAKeyboard, ListExternalControlsToolResult, RemoteEventsOnTheWire } from "@tatolab/tato-app-view-sdk/studio_readings";
 import type { TatolabBackend } from "../src/renderer/backend/tatolab_backend";
+import { MOCK_PERSON_EDITING_IN_STUDIO } from "./mock_project_transactions";
 import { MOCK_COMMAND_LATENCY_MILLISECONDS } from "./mock_tatolab_simulation_constants";
 import { sleep, type MockTatolabSimulation } from "./mock_tatolab_simulation";
 
@@ -18,6 +19,7 @@ export function mockExternalControlsBackendOf(simulation: MockTatolabSimulation)
   let token = crypto.randomUUID();
   let learnTheKey: ((key: KeyOfAKeyboard) => void) | null = null;
   const isHeard = (control: ExternalControlBindingListed["control"]): boolean => (control.kind === "osc" ? osc.listening : control.kind !== "midi" || control.device === MOCK_MIDI_CONTROLLER);
+  const recordTheChangeOf = (binding: string): void => void simulation.mockProjectTransactions?.record(MOCK_PERSON_EDITING_IN_STUDIO, [{ operation: "change_external_control_binding", binding }], []);
   const refuseUnlessTheRuntimeAnswersForAnOpenProject = (): void => {
     if (simulation.openProjectReading.kind !== "read") throw "No project is open in this window.";
     if (simulation.mockStatus.runtime_state !== "running") throw simulation.noRuntimeAnswersRefusal();
@@ -43,7 +45,8 @@ export function mockExternalControlsBackendOf(simulation: MockTatolabSimulation)
     },
     reportAKeyToTheOpenProject: async (key, position) => {
       refuseUnlessTheRuntimeAnswersForAnOpenProject();
-      if (position === 1) learnTheKey?.(key);
+      // As in the runtime, a modifier is learned as it is let go, since it may be held for the key pressed next.
+      if (position === (/^(Control|Shift|Alt|Meta)/.test(key.code) ? 0 : 1)) learnTheKey?.(key);
     },
     setRemoteEventsOfTheOpenProject: async ({ taking, port = remoteEvents.port, from_other_machines: fromOtherMachines = remoteEvents.from_other_machines, replace_token: isReplaced = false }) => {
       await sleep(MOCK_COMMAND_LATENCY_MILLISECONDS);
@@ -59,10 +62,12 @@ export function mockExternalControlsBackendOf(simulation: MockTatolabSimulation)
         case "set_binding": {
           const saved = { ...change.binding, binding: change.binding.binding ?? crypto.randomUUID(), control_is_heard: true };
           bindings = bindings.some(({ binding }) => binding === saved.binding) ? bindings.map((listed) => (listed.binding === saved.binding ? saved : listed)) : [...bindings, saved];
+          recordTheChangeOf(saved.binding);
           return;
         }
         case "remove_binding":
           bindings = bindings.filter(({ binding }) => binding !== change.binding);
+          recordTheChangeOf(change.binding);
           return;
         case "set_osc_listening":
           osc = { listening: change.listening, port: change.port, from_other_machines: change.from_other_machines };

@@ -4,7 +4,7 @@ import type { LivePerformanceReadings } from "./live_performance_readings";
 import type { PerformanceRecordingsReadings } from "./performance_recordings_readings";
 import type { ProjectLogReadings } from "./project_log_readings";
 import type { ProjectListingReadingsWhileWatched } from "./project_listing_readings_while_watched";
-import type { AssetPreviewPicture, AssetPreviewReading, AudioCaptureDevicesReading, ColorSpacesReading, ExternalControlLearning, ExternalControlsReading, ListExternalControlsToolResult, ListColorSpacesToolResult, PackageCatalogReading, ProjectAssetListing, RemoteEventsAsked, RemoteEventsSetting, SetRemoteEventsToolResult, VideoCaptureDevicesReading } from "../../shared/tatolab_backend_contract";
+import type { AssetPreviewPicture, AssetPreviewReading, AudioCaptureDevicesReading, ColorSpacesReading, ExternalControlLearning, ExternalControlsReading, LearnExternalControlToolResult, ListExternalControlsToolResult, ListColorSpacesToolResult, PackageCatalogReading, ProjectAssetListing, RemoteEventsAsked, RemoteEventsSetting, SetRemoteEventsToolResult, VideoCaptureDevicesReading } from "../../shared/tatolab_backend_contract";
 import type { ProjectTransactionsReadings } from "./project_transactions_readings";
 import type { PythonLanguageServerConnections } from "./python_language_server_connections";
 import type { PortViewerConnections } from "./port_viewer_connections";
@@ -38,7 +38,9 @@ export interface StudioWindowValuesServedToViews {
 
 /** What the host reads and writes of the open project and its imports for its views: their files through the backend, their logs, node types, assets and history, their language servers, and the port viewers of their running nodes. */
 export interface StudioViewHostProjectServices {
-  backend: Pick<TatolabBackend, "readProjectFile" | "saveProjectFile" | "createNodeFile" | "checkProjectFile" | "listProjectFiles" | "importAssetsIntoTheOpenProject" | "relocateAssetInTheOpenProject" | "readAssetPreviewOfTheOpenProject" | "listAudioCaptureDevices" | "listVideoCaptureDevices" | "listColorSpacesOfTheOpenProject" | "listExternalControlsOfTheOpenProject" | "learnAnExternalControl" | "changeTheExternalControlsOfTheOpenProject" | "setRemoteEventsOfTheOpenProject" | "deleteAssetFromTheOpenProject" | "setNodeTypeGroupInTheOpenProject" | "openModuleManagerWindow" | "readPackageCatalog" | "importFromTheMarketplace" | "reloadProject" | "restartRuntime" | "readAStretchOfAPerformanceRecording" | "readThePicturesOfAPerformanceRecording" | "readABlockOfAPerformanceRecording" | "readTheTotalsOfAPerformanceRecording" | "readTheLogLinesOfAPerformanceRecording" | "readTheLatePicturesOfAPerformanceRecording" | "findABlockOfAPerformanceRecording" | "compareTwoPerformanceRecordings" | "readAProjectTick" | "readThePastHour">;
+  backend: Pick<TatolabBackend, "readProjectFile" | "saveProjectFile" | "createNodeFile" | "checkProjectFile" | "listProjectFiles" | "importAssetsIntoTheOpenProject" | "relocateAssetInTheOpenProject" | "readAssetPreviewOfTheOpenProject" | "listAudioCaptureDevices" | "listVideoCaptureDevices" | "listColorSpacesOfTheOpenProject" | "listExternalControlsOfTheOpenProject" | "changeTheExternalControlsOfTheOpenProject" | "setRemoteEventsOfTheOpenProject" | "deleteAssetFromTheOpenProject" | "setNodeTypeGroupInTheOpenProject" | "openModuleManagerWindow" | "readPackageCatalog" | "importFromTheMarketplace" | "reloadProject" | "restartRuntime" | "readAStretchOfAPerformanceRecording" | "readThePicturesOfAPerformanceRecording" | "readABlockOfAPerformanceRecording" | "readTheTotalsOfAPerformanceRecording" | "readTheLogLinesOfAPerformanceRecording" | "readTheLatePicturesOfAPerformanceRecording" | "findABlockOfAPerformanceRecording" | "compareTwoPerformanceRecordings" | "readAProjectTick" | "readThePastHour">;
+  /** The control a person moves next, a key pressed in the window among them, until `ended` aborts. */
+  learnAControl(ended: AbortSignal): Promise<LearnExternalControlToolResult>;
   projectLogReadings: ProjectLogReadings;
   performanceRecordingsReadings: PerformanceRecordingsReadings;
   livePerformanceReadings: LivePerformanceReadings;
@@ -359,8 +361,8 @@ export function studioViewHostServicesOf(
       ),
     listColorSpacesInTheProject: (projectFolder) => listTheColorSpacesOfTheOpenProjectForAView(projectFolder, sources.openProject.readLatest, () => backend.listColorSpacesOfTheOpenProject()),
     listExternalControlsInTheProject: (projectFolder) => listTheExternalControlsOfTheOpenProjectForAView(projectFolder, sources.openProject.readLatest, () => backend.listExternalControlsOfTheOpenProject()),
-    learnAnExternalControl: () =>
-      backend.learnAnExternalControl().then(
+    learnAnExternalControl: (ended) =>
+      projectServices.learnAControl(ended).then(
         (learned): ExternalControlLearning => ({ kind: "learned", learned }),
         (rejection: unknown): ExternalControlLearning => ({ kind: "not_learned", because: describeBackendRejection(rejection) }),
       ),

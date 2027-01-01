@@ -226,6 +226,8 @@ export type ViewAsk =
   | { kind: "list_external_controls_in_the_project"; project_folder: string }
   /** The control a person moves next, through the runtime's `learn_external_control`. */
   | { kind: "learn_an_external_control" }
+  /** End the view's learn under way, which then answers no control. */
+  | { kind: "stop_learning_an_external_control" }
   /** Change the controls of the project as `change` says, through the runtime's `set_external_control_binding`, `remove_external_control_binding` or `set_osc_listening`. */
   | { kind: "change_the_external_controls_of_the_project"; project_folder: string; change: ExternalControlsChange }
   /** Turn taking the project's events from other programs on or off, through the runtime's `set_remote_events`. */

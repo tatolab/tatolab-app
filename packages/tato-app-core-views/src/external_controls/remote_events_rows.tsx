@@ -11,6 +11,7 @@ import type { ExternalControlsOfTheProject } from "./external_controls_of_the_pr
 export function RemoteEventsRows({ remoteEvents, setRemoteEvents }: { remoteEvents: RemoteEventsOnTheWire; setRemoteEvents: ExternalControlsOfTheProject["setRemoteEvents"] }) {
   const { taking, port, from_other_machines: fromOtherMachines } = remoteEvents;
   const [copied, setCopied] = useState<"the_token" | "a_new_token" | null>(null);
+  /** The port typed while no event is taken, asked for as they are turned on. */
   const [portAsked, setPortAsked] = useState<number | null>(null);
   const copyTheToken = async (replaced: boolean): Promise<void> => {
     const token = await setRemoteEvents({ taking: true, ...(replaced && { replace_token: true }) });
@@ -29,7 +30,7 @@ export function RemoteEventsRows({ remoteEvents, setRemoteEvents }: { remoteEven
             isOn={taking}
             onSwitched={(isOn) => {
               setCopied(null);
-              void setRemoteEvents({ taking: isOn, ...(portAsked !== null && { port: portAsked }) });
+              void setRemoteEvents({ taking: isOn, ...(portAsked !== null && { port: portAsked }) }).finally(() => setPortAsked(null));
             }}
             labeledBy={labelId}
             describedBy={descriptionId}
@@ -49,9 +50,8 @@ export function RemoteEventsRows({ remoteEvents, setRemoteEvents }: { remoteEven
               onCommitted={(words) => {
                 const asked = Number(words);
                 if (!Number.isInteger(asked)) return;
-                setPortAsked(asked);
-                // While no event is taken, the port waits for a person to turn them on.
                 if (taking) void setRemoteEvents({ taking, port: asked });
+                else setPortAsked(asked);
               }}
             />
           </div>

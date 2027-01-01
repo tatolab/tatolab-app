@@ -101,6 +101,7 @@ export const viewAskSchema = schemaOfThePublicType<ViewAsk>()(
     Schema.Struct({ kind: Schema.Literal("list_color_spaces_in_the_project"), project_folder: Schema.String }),
     Schema.Struct({ kind: Schema.Literal("list_external_controls_in_the_project"), project_folder: Schema.String }),
     Schema.Struct({ kind: Schema.Literal("learn_an_external_control") }),
+    Schema.Struct({ kind: Schema.Literal("stop_learning_an_external_control") }),
     Schema.Struct({ kind: Schema.Literal("change_the_external_controls_of_the_project"), project_folder: Schema.String, change: externalControlsChangeSchema }),
     Schema.Struct({ kind: Schema.Literal("set_remote_events_of_the_project"), project_folder: Schema.String, asked: remoteEventsAskedSchema }),
     Schema.Struct({ kind: Schema.Literal("start_a_performance_recording_of_the_project"), project_folder: Schema.String, counts_graphics_work: Schema.optional(Schema.Boolean) }),

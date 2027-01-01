@@ -45,7 +45,7 @@ import { PythonLanguageServerConnections } from "./view_host/python_language_ser
 import { PortViewerConnections } from "./view_host/port_viewer_connections";
 import { KeysJoinedInTheProject } from "./view_host/keys_joined_in_the_project";
 import { KeysSentToTheProject } from "./view_host/keys_sent_to_the_project";
-import { isTextBeingEditedIn } from "./view_host/text_being_edited";
+import { isTextBeingEditedBy } from "./view_host/text_being_edited";
 import { REFRESHES_OF_THIS_DOCUMENTS_DISPLAY } from "./view_host/pictures_shown_reported_as_presentations";
 import { isTatolabWindowVisible, onTatolabWindowVisibilityChanged } from "./window_visibility";
 import { ProjectsHomeChoicesKeptInStorage } from "./studio_shell/projects_home_choices_kept_in_storage";
@@ -302,12 +302,13 @@ export function mountTatolabWindow(
   const liveInputValuesEndingWithViews = liveInputValuesOfTheWindow(window, backend, readTheOpenProjectFolder, projectTransactionsReadings);
   nodeUiElementsListed.listForEachOpenProject(backend, studioWindowModel.openProject.watch);
   const keysJoinedInTheProject = new KeysJoinedInTheProject(backend, studioWindowModel.openProject.watch);
-  const keysSentToTheProject = new KeysSentToTheProject(keysJoinedInTheProject);
+  const keysSentToTheProject = new KeysSentToTheProject(platform, keysJoinedInTheProject);
   const studioWindowSources: StudioWindowSources = {
     model: studioWindowModel,
     viewTypeRegistry,
     viewHostServices: studioViewHostServicesOf(studioWindowModel.viewHostSources(studioViewTypeTitlesOf(viewTypeRegistry)), compGraphReadings, {
-      backend: { ...backend, learnAnExternalControl: keysJoinedInTheProject.learnAControl },
+      backend,
+      learnAControl: keysJoinedInTheProject.learnAControl,
       projectLogReadings,
       performanceRecordingsReadings,
       livePerformanceReadings,
@@ -496,7 +497,7 @@ export function mountTatolabWindow(
       return;
     }
     const viewHistoryDirection = (["back", "forward"] as const).find((direction) => isTheViewHistoryKey(platform, keyboardEvent, direction));
-    if (viewHistoryDirection !== undefined && !isTextBeingEditedIn(keyboardEvent.target) && isTheViewHistoryAtHand()) {
+    if (viewHistoryDirection !== undefined && !isTextBeingEditedBy(keyboardEvent) && isTheViewHistoryAtHand()) {
       keyboardEvent.preventDefault();
       studioWindowModel.stepThroughTheViewHistory(viewHistoryDirection);
       return;
@@ -517,7 +518,7 @@ export function mountTatolabWindow(
       studioMenuBarCommands.holdOrReleaseTheProjectsTime();
       return;
     }
-    if (key === "z" && !keyboardEvent.altKey && !isTextBeingEditedIn(keyboardEvent.target)) {
+    if (key === "z" && !keyboardEvent.altKey && !isTextBeingEditedBy(keyboardEvent)) {
       if (studioWindowModel.studioLayout.readLatest() === null) return;
       keyboardEvent.preventDefault();
       if (keyboardEvent.shiftKey) studioMenuBarCommands.redoYourLastUndo();

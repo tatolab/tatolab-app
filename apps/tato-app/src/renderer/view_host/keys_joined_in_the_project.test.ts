@@ -25,26 +25,37 @@ async function keysOfAnOpenProject() {
     },
     (listener) => (listener(openProject), () => undefined),
   );
-  await vi.waitFor(() => expect(keys.isHeard("KeyW")).toBe(true));
+  await vi.waitFor(() => expect(keys.isJoined("KeyW")).toBe(true));
   return { keys, listed, reports, tellTheHistory: (reading: ProjectTransactionsReading) => tellTheHistory(reading), learned: (learned: LearnExternalControlToolResult) => learn(learned) };
 }
 
 test("the keys bound are heard, listed again as the project's history is read again", async () => {
   const { keys, listed, tellTheHistory } = await keysOfAnOpenProject();
-  expect(keys.isHeard("KeyS")).toBe(false);
+  expect(keys.isJoined("KeyS")).toBe(false);
   listed.now = [jumpOn({ kind: "key", code: "KeyS" }), jumpOn({ kind: "event", name: "goal" })];
   tellTheHistory({ kind: "not_read", because: "the runtime stopped" });
-  await vi.waitFor(() => expect(keys.isHeard("KeyS")).toBe(true));
-  expect(keys.isHeard("KeyW")).toBe(false);
+  await vi.waitFor(() => expect(keys.isJoined("KeyS")).toBe(true));
+  expect(keys.isJoined("KeyW")).toBe(false);
 });
 
-test("every key but Escape and Tab is heard while a control is learned, and no longer", async () => {
+test("a control is learned until the runtime answers, a key is refused or the learn is ended", async () => {
   const { keys, learned } = await keysOfAnOpenProject();
-  const learning = keys.learnAControl();
-  expect(["KeyQ", "Space", "Escape", "Tab"].map((code) => keys.isHeard(code))).toEqual([true, true, false, false]);
+  const answered = keys.learnAControl(new AbortController().signal);
+  expect(keys.isLearning()).toBe(true);
   learned({ control: W, acted_as_a_button: true });
-  await learning;
-  expect(keys.isHeard("KeyQ")).toBe(false);
+  expect((await answered).control).toEqual(W);
+  expect(keys.isLearning()).toBe(false);
+
+  const refused = keys.learnAControl(new AbortController().signal);
+  keys.refuseTheKeyPressed("that is Copy");
+  await expect(refused).rejects.toBe("that is Copy");
+  expect(keys.isLearning()).toBe(false);
+
+  const ends = new AbortController();
+  const ended = keys.learnAControl(ends.signal);
+  ends.abort();
+  expect((await ended).control).toBeNull();
+  expect(keys.isLearning()).toBe(false);
 });
 
 test("a key's release waits for its press to be taken, refused or not, while another key's goes at once", async () => {

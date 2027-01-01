@@ -1,21 +1,21 @@
 // Which keys the window's project hears: the ones its bindings join to something, listed by the runtime
-// again as a binding is saved, undone or removed, and every key but Escape and Tab while a person is asked
-// for a control to learn. Each key heard is told to the runtime, one key's release after its press.
+// again as a binding is saved, undone or removed, and any key while a person is asked for a control to
+// learn. Each key heard is told to the runtime, one key's release after its press.
 
 import { transactionsHolding } from "@tatolab/tato-app-view-sdk/studio_readings";
 import type { KeyOfAKeyboard, LearnExternalControlToolResult, OpenProjectReading } from "../../shared/tatolab_backend_contract";
 import type { TatolabBackend } from "../backend/tatolab_backend";
 import type { KeysSentToTheProjectServices } from "./keys_sent_to_the_project";
 
-/** The keys that leave a learn, or step to its Cancel, rather than being learned. */
-const KEYS_NOT_LEARNED: ReadonlySet<string> = new Set(["Escape", "Tab"]);
+const NO_CONTROL_LEARNED: LearnExternalControlToolResult = { control: null, acted_as_a_button: false };
 
 type KeysBackend = Pick<TatolabBackend, "listExternalControlsOfTheOpenProject" | "learnAnExternalControl" | "reportAKeyToTheOpenProject" | "onProjectTransactionsChanged">;
 
 export class KeysJoinedInTheProject implements KeysSentToTheProjectServices {
   private codesJoined: ReadonlySet<string> = new Set();
   private listingsAsked = 0;
-  private learnsWaiting = 0;
+  /** What refuses each learn under way. */
+  private readonly learnsWaiting = new Set<(because: string) => void>();
   private openProjectFolder: string | null = null;
   private bindingsChangedBy = "";
   /** The last report of each key still on its way, which the key's next waits for. */
@@ -40,8 +40,16 @@ export class KeysJoinedInTheProject implements KeysSentToTheProjectServices {
     });
   }
 
-  isHeard(code: string): boolean {
-    return this.codesJoined.has(code) || (this.learnsWaiting > 0 && !KEYS_NOT_LEARNED.has(code));
+  isJoined(code: string): boolean {
+    return this.codesJoined.has(code);
+  }
+
+  isLearning(): boolean {
+    return this.learnsWaiting.size > 0;
+  }
+
+  refuseTheKeyPressed(because: string): void {
+    for (const refuse of [...this.learnsWaiting]) refuse(because);
   }
 
   hasTheFocus(): boolean {
@@ -60,13 +68,18 @@ export class KeysJoinedInTheProject implements KeysSentToTheProjectServices {
     this.reportsOnTheirWay.set(key.code, report);
   }
 
-  /** The backend's learn, every key heard until it answers. */
-  readonly learnAControl = async (): Promise<LearnExternalControlToolResult> => {
-    this.learnsWaiting += 1;
+  /** The backend's learn, every key heard until it answers, a key is refused, or `ended` aborts, which learns no control. */
+  readonly learnAControl = async (ended: AbortSignal): Promise<LearnExternalControlToolResult> => {
+    const endsWithTheLearn = new AbortController();
+    const refusedOrEnded = new Promise<LearnExternalControlToolResult>((resolve, reject) => {
+      this.learnsWaiting.add(reject);
+      endsWithTheLearn.signal.addEventListener("abort", () => this.learnsWaiting.delete(reject));
+      ended.addEventListener("abort", () => resolve(NO_CONTROL_LEARNED), { signal: endsWithTheLearn.signal });
+    });
     try {
-      return await this.backend.learnAnExternalControl();
+      return await Promise.race([refusedOrEnded, this.backend.learnAnExternalControl()]);
     } finally {
-      this.learnsWaiting -= 1;
+      endsWithTheLearn.abort();
     }
   };
 

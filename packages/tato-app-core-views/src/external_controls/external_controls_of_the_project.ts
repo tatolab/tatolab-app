@@ -47,13 +47,16 @@ export function useExternalControlsOfTheProject(connection: TatoAppViewConnectio
   const [learning, setLearning] = useState<TargetLearning | null>(null);
   const [refusal, showTheRefusalOf] = useRefusalOfTheLatestAsk();
   const learnsAsked = useRef(0);
+  const isOneUnderWay = useRef(false);
   const listThemNow = useRef<(() => void) | null>(null);
   const listAgain = useCallback(() => listThemNow.current?.(), []);
 
   const stopLearning = useCallback(() => {
     learnsAsked.current += 1;
     setLearning(null);
-  }, []);
+    if (isOneUnderWay.current) connection.stopLearningAnExternalControl();
+    isOneUnderWay.current = false;
+  }, [connection]);
 
   useEffect(() => {
     if (projectFolder === null) return undefined;
@@ -92,10 +95,12 @@ export function useExternalControlsOfTheProject(connection: TatoAppViewConnectio
       const refuse = (because: string): void => showTheRefusalOf(DID_NOT_LEARN, Promise.resolve({ kind: "refused", because }));
       showTheRefusalOf(DID_NOT_LEARN, NOTHING_REFUSED);
       setLearning(asked);
+      isOneUnderWay.current = true;
       void connection.learnAnExternalControl().then(async (answer) => {
         const listedNow = await connection.listExternalControlsInTheProject(projectFolder);
         if (learnAsked !== learnsAsked.current) return;
         setLearning(null);
+        isOneUnderWay.current = false;
         if (answer.kind === "not_learned") return refuse(answer.because);
         const { control, acted_as_a_button: actedAsAButton } = answer.learned;
         if (control === undefined || control === null) return refuse("no key was pressed and no control moved within half a minute.");
