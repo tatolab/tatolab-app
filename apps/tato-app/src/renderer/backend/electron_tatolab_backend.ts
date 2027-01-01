@@ -181,6 +181,14 @@ export function createElectronTatolabBackend(tatolabElectronBridge: TatolabElect
       await invokeTatolabCommand("pop_out_view", { ...target });
     },
     readPoppedOutView: () => invokeTatolabCommand("read_popped_out_view", undefined),
+    readFullScreenOutputs: () => invokeTatolabCommand("read_full_screen_outputs", undefined),
+    showPictureFullScreen: async (displayId, picture) => {
+      await invokeTatolabCommand("show_picture_full_screen", { display_id: displayId, picture });
+    },
+    stopShowingFullScreen: async (displayId) => {
+      await invokeTatolabCommand("stop_showing_full_screen", { display_id: displayId });
+    },
+    onFullScreenOutputsChanged: (listener) => tatolabElectronBridge.onFullScreenOutputsChanged(listener),
     openModuleManagerWindow: async (asked) => {
       await invokeTatolabCommand("open_module_manager_window", asked);
     },

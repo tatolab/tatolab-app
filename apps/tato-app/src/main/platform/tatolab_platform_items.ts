@@ -6,18 +6,18 @@
 import type { PackageCatalogMachine, TatolabPlatform } from "../../shared/tatolab_backend_contract.js";
 import type { TatolabAppLog } from "../tatolab_app_log.js";
 import type { ApplicationMenu } from "./application_menu.js";
-import type { DockIconHost, MainWindowChrome } from "./main_window_chrome.js";
+import type { DockIconHost, FullScreenWindowMechanism, MainWindowChrome } from "./main_window_chrome.js";
 import type { TatolabPlatformForThisBuild, TatolabPlatformHostServices } from "./tatolab_platform_for_this_build.js";
 import type { TrayIconImage } from "./tray_icon_image.js";
-import { MACOS_MAIN_WINDOW_CHROME, setMacosDockIconVisible } from "./macos/main_window_chrome.js";
+import { MACOS_FULL_SCREEN_WINDOW_MECHANISM, MACOS_MAIN_WINDOW_CHROME, setMacosDockIconVisible } from "./macos/main_window_chrome.js";
 import { macosTatolabPlatformForThisBuild } from "./macos/macos_tatolab_platform_for_this_build.js";
 import { MACOS_TRAY_ICON_IMAGE } from "./macos/tray_icon_image.js";
 import { streamlibCommitFileTheAppCarriesBeside, viewerAddonThePackagedAppCarriesInItsFrameworks } from "./macos/tatolab_machine_paths.js";
-import { LINUX_MAIN_WINDOW_CHROME, setLinuxDockIconVisible } from "./linux/main_window_chrome.js";
+import { LINUX_FULL_SCREEN_WINDOW_MECHANISM, LINUX_MAIN_WINDOW_CHROME, setLinuxDockIconVisible } from "./linux/main_window_chrome.js";
 import { linuxTatolabPlatformForThisBuild } from "./linux/linux_tatolab_platform_for_this_build.js";
 import { runtimeUnitTheLinuxPackageCarries } from "./linux/tatolab_machine_paths.js";
 import { LINUX_TRAY_ICON_IMAGE } from "./linux/tray_icon_image.js";
-import { WINDOWS_MAIN_WINDOW_CHROME, setWindowsDockIconVisible } from "./windows/main_window_chrome.js";
+import { WINDOWS_FULL_SCREEN_WINDOW_MECHANISM, WINDOWS_MAIN_WINDOW_CHROME, setWindowsDockIconVisible } from "./windows/main_window_chrome.js";
 import { runtimeUnitTheWindowsAppCarries } from "./windows/tatolab_machine_paths.js";
 import { WINDOWS_TRAY_ICON_IMAGE } from "./windows/tray_icon_image.js";
 import { windowsTatolabPlatformForThisBuild } from "./windows/windows_tatolab_platform_for_this_build.js";
@@ -29,6 +29,8 @@ export interface TatolabPlatformItems {
   machineModulesInstallOn: PackageCatalogMachine;
   trayIconImage: TrayIconImage;
   mainWindowChrome: MainWindowChrome;
+  /** How a window showing a picture full screen fills its display. */
+  fullScreenWindowMechanism: FullScreenWindowMechanism;
   applicationMenu: ApplicationMenu;
   setDockIconVisible(dockIconHost: DockIconHost, dockIconVisible: boolean): void;
   /** The AppUserModelID Windows groups this build's windows, notifications and startup entry under; `null` on a system that has none. */
@@ -64,6 +66,7 @@ export function tatolabPlatformItemsFor(nodePlatformName: string, nodeArchitectu
         machineModulesInstallOn: { sys_platform: "darwin", platform_machine: PEP_508_MACOS_MACHINE_OF_NODES_ARCHITECTURE[nodeArchitectureName] ?? nodeArchitectureName },
         trayIconImage: MACOS_TRAY_ICON_IMAGE,
         mainWindowChrome: MACOS_MAIN_WINDOW_CHROME,
+        fullScreenWindowMechanism: MACOS_FULL_SCREEN_WINDOW_MECHANISM,
         applicationMenu: "macos_menu_bar",
         setDockIconVisible: setMacosDockIconVisible,
         appUserModelIdOfTheBuild: () => null,
@@ -78,6 +81,7 @@ export function tatolabPlatformItemsFor(nodePlatformName: string, nodeArchitectu
         machineModulesInstallOn: { sys_platform: "linux", platform_machine: PEP_508_LINUX_MACHINE_OF_NODES_ARCHITECTURE[nodeArchitectureName] ?? nodeArchitectureName },
         trayIconImage: LINUX_TRAY_ICON_IMAGE,
         mainWindowChrome: LINUX_MAIN_WINDOW_CHROME,
+        fullScreenWindowMechanism: LINUX_FULL_SCREEN_WINDOW_MECHANISM,
         applicationMenu: "none",
         setDockIconVisible: setLinuxDockIconVisible,
         appUserModelIdOfTheBuild: () => null,
@@ -92,6 +96,7 @@ export function tatolabPlatformItemsFor(nodePlatformName: string, nodeArchitectu
         machineModulesInstallOn: { sys_platform: "win32", platform_machine: PEP_508_WINDOWS_MACHINE_OF_NODES_ARCHITECTURE[nodeArchitectureName] ?? nodeArchitectureName },
         trayIconImage: WINDOWS_TRAY_ICON_IMAGE,
         mainWindowChrome: WINDOWS_MAIN_WINDOW_CHROME,
+        fullScreenWindowMechanism: WINDOWS_FULL_SCREEN_WINDOW_MECHANISM,
         applicationMenu: "none",
         setDockIconVisible: setWindowsDockIconVisible,
         appUserModelIdOfTheBuild: (tatolabAppIdentifier) => tatolabAppIdentifier,

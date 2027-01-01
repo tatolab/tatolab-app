@@ -484,6 +484,43 @@ export interface PoppedOutView {
   pinned_to: JsonValue;
 }
 
+/** A display connected to this computer. */
+export interface ConnectedDisplay {
+  /** The desktop's own id for it, which a display usually keeps when it is unplugged and plugged in again. */
+  display_id: string;
+  /** The name the desktop shows it by; a number for one the desktop names nothing. */
+  name: string;
+  pixel_width: number;
+  pixel_height: number;
+  /** `null` where the desktop does not say. */
+  refresh_hz: number | null;
+}
+
+/** A picture shown full screen: an output port of a node of one of the project's comps. */
+export interface PictureShownFullScreen {
+  comp: string;
+  node_id: string;
+  port: string;
+  /** The words the picture was chosen by, such as `Camera › image`. */
+  title: string;
+}
+
+/** A picture the project keeps showing full screen on a display, and whether that display is connected now. */
+export interface FullScreenOutput {
+  display: Pick<ConnectedDisplay, "display_id" | "name">;
+  picture: PictureShownFullScreen;
+  is_display_connected: boolean;
+}
+
+/** The displays connected now and the pictures a studio window's project shows full screen. */
+export interface FullScreenOutputsReading {
+  displays: ConnectedDisplay[];
+  outputs: FullScreenOutput[];
+}
+
+/** The view type of the window a picture shows full screen in, whose area settings are the `PictureShownFullScreen`. */
+export const FULL_SCREEN_PICTURE_VIEW_TYPE_ID = "full_screen_picture";
+
 /** A `@node` or `@project` a catalog entry brings: its name, where it is imported from, and one line on what it does. */
 export interface PackageCatalogMember {
   name: string;

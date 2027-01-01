@@ -1,7 +1,8 @@
 import { contextBridge, ipcRenderer, sharedTexture, webUtils, type IpcRendererEvent } from "electron";
-import type { MarketplaceImportProgressed, OpenProjectReading, ProjectTransactionsReading, PortViewerEvent, PortViewerImageFrameFacts, PythonLanguageServerEvent, TatolabStatus } from "../shared/tatolab_backend_contract.js";
+import type { FullScreenOutputsReading, MarketplaceImportProgressed, OpenProjectReading, ProjectTransactionsReading, PortViewerEvent, PortViewerImageFrameFacts, PythonLanguageServerEvent, TatolabStatus } from "../shared/tatolab_backend_contract.js";
 import {
   TATOLAB_COMMAND_NAMES,
+  TATOLAB_FULL_SCREEN_OUTPUTS_CHANGED_EVENT,
   TATOLAB_MARKETPLACE_IMPORT_PROGRESSED_EVENT,
   TATOLAB_MODULE_MANAGER_SECTION_ASKED_EVENT,
   TATOLAB_OPEN_PROJECT_CHANGED_EVENT,
@@ -131,6 +132,13 @@ const tatolabElectronBridge: TatolabElectronBridge = {
     ipcRenderer.on(TATOLAB_OPEN_PROJECT_CHANGED_EVENT, openProjectChangedListener);
     return () => {
       ipcRenderer.removeListener(TATOLAB_OPEN_PROJECT_CHANGED_EVENT, openProjectChangedListener);
+    };
+  },
+  onFullScreenOutputsChanged: (listener) => {
+    const fullScreenOutputsChangedListener = (_fullScreenOutputsChangedEvent: IpcRendererEvent, reading: FullScreenOutputsReading) => listener(reading);
+    ipcRenderer.on(TATOLAB_FULL_SCREEN_OUTPUTS_CHANGED_EVENT, fullScreenOutputsChangedListener);
+    return () => {
+      ipcRenderer.removeListener(TATOLAB_FULL_SCREEN_OUTPUTS_CHANGED_EVENT, fullScreenOutputsChangedListener);
     };
   },
   onModuleManagerSectionAsked: (listener) => {

@@ -38,6 +38,8 @@ import type {
   WorkspaceDependencyUpdate,
   OpenProjectReading,
   PackageCatalogReading,
+  FullScreenOutputsReading,
+  PictureShownFullScreen,
   PoppedOutView,
   PortViewerEvent,
   PortViewerImageFrameFacts,
@@ -187,6 +189,9 @@ export const TATOLAB_COMMAND_NAMES = [
   "show_projects_window",
   "pop_out_view",
   "read_popped_out_view",
+  "read_full_screen_outputs",
+  "show_picture_full_screen",
+  "stop_showing_full_screen",
   "open_module_manager_window",
   "read_module_manager_workspace",
   "read_module_manager_section_last_asked",
@@ -248,6 +253,9 @@ export const TATOLAB_COMP_PAGE_REQUESTED_EVENT = "tatolab-comp-page-requested";
 
 /** The event each change of the open project arrives on: another folder opened, a change in one of its folders, or the runtime starting to answer; it carries an `OpenProjectReading`. */
 export const TATOLAB_OPEN_PROJECT_CHANGED_EVENT = "tatolab-open-project-changed";
+
+/** The event each change of the pictures a studio window's project shows full screen, and of the displays connected, arrives on; it carries a `FullScreenOutputsReading`. */
+export const TATOLAB_FULL_SCREEN_OUTPUTS_CHANGED_EVENT = "tatolab-full-screen-outputs-changed";
 
 /** The event a Module manager window already open is asked on to show a section, as File › Marketplace… or Modules… brings it forward; it carries a `ModuleManagerSectionAsked`. */
 export const TATOLAB_MODULE_MANAGER_SECTION_ASKED_EVENT = "tatolab-module-manager-section-asked";
@@ -640,6 +648,12 @@ export type TatolabCommandSignatures = EveryCommandHasASignature<{
   pop_out_view: { commandArguments: PoppedOutView; answer: null };
   /** The view the asking window shows when it is a popped-out view; `null` in the Projects and studio windows. */
   read_popped_out_view: { commandArguments: undefined; answer: PoppedOutView | null };
+  /** From a studio window only: the displays connected and the pictures its project shows full screen. Each later reading arrives on `tatolab-full-screen-outputs-changed`. */
+  read_full_screen_outputs: { commandArguments: undefined; answer: FullScreenOutputsReading };
+  /** From a studio window only: fills the connected display `display_id` with `picture`, in place of the one the project shows there, and keeps it for each time the project opens; refused for a display no longer connected. */
+  show_picture_full_screen: { commandArguments: { display_id: string; picture: PictureShownFullScreen }; answer: null };
+  /** From a studio window only: stops showing the project's picture on the display its `FullScreenOutput` names, connected or not, and forgets it. */
+  stop_showing_full_screen: { commandArguments: { display_id: string }; answer: null };
   /** From a studio window only: opens its Module manager window on the section `shows`, its project the workspace, or brings that window forward and has it show `shows`; it closes with the studio window. */
   open_module_manager_window: { commandArguments: ModuleManagerSectionAsked; answer: null };
   /** The asking Module manager window's workspace project as last read from disk; `null` in any other window. Each later reading arrives on `tatolab-open-project-changed`. */
@@ -760,6 +774,8 @@ export interface TatolabElectronBridge {
   onCompPageRequested(listener: (comp: string) => void): () => void;
   /** Calls `listener` with each reading of the open project the main process sends; the returned function stops it. */
   onOpenProjectChanged(listener: (reading: OpenProjectReading) => void): () => void;
+  /** Calls `listener` with each reading of the pictures shown full screen the main process sends; the returned function stops it. */
+  onFullScreenOutputsChanged(listener: (reading: FullScreenOutputsReading) => void): () => void;
   /** Calls `listener` with each section, and page, the Module manager window is asked to show once open; the returned function stops it. */
   onModuleManagerSectionAsked(listener: (asked: ModuleManagerSectionAsked) => void): () => void;
   /** Calls `listener` each time the main process tells the window its project is closing as the window closes, or that the runtime refused to close it; the returned function stops it. */
