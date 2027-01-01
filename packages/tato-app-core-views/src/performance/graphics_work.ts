@@ -49,6 +49,7 @@ export const COUNTS_OF_GRAPHICS_WORK: readonly CountOfGraphicsWork[] = [
   { heading: "Draws", explanation: "How many draws it made", unit: "", figure: (work) => work.draws, words: countWords },
   { heading: "Instances", explanation: "How many instances its draws drew in all", unit: "", figure: (work) => work.instances, words: countWords },
   { heading: "Vertices", explanation: "How many vertices its draws were made of, one drawn twice counted twice", unit: "", figure: (work) => work.vertices, words: countWords },
+  { heading: "Vertex runs", explanation: "How many times the vertex shader ran, which a card may do once for a vertex several triangles share", unit: "", figure: (work) => work.vertex_shader_runs, words: countWords },
   { heading: "Triangles", explanation: "How many triangles, lines or points it drew", unit: "", figure: (work) => work.triangles, words: countWords },
   { heading: "After clipping", explanation: "How many triangles were left once those outside the picture were dropped and those across its edge cut, which can make several of one", unit: "", figure: (work) => work.triangles_after_clipping, words: countWords },
   { heading: "Pixel runs", explanation: "How many times the pixel shader ran", unit: "", figure: (work) => work.pixel_shader_runs, words: countWords },

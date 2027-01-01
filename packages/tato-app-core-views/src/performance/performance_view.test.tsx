@@ -252,6 +252,7 @@ test("what the graphics card did in each pass of the node chosen is compared cou
     ["Draws", "24", "24", "0"],
     ["Instances", "120", "120", "0"],
     ["Vertices", "27,000", "19,500", "−7,500"],
+    ["Vertex runs", "18,000", "13,000", "−5,000"],
     ["Triangles", "9,000", "6,500", "−2,500"],
     ["After clipping", "8,000", "5,500", "−2,500"],
     ["Pixel runs", "4,147,200", "4,147,200", "0"],
