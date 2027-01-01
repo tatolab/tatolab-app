@@ -2,8 +2,9 @@
 // in the tray, or a project's studio window or a view popped out of one, which closing closes.
 // `TatolabAppWindows` holds them all and shows the Dock icon on macOS while any is on screen.
 
-import type { MarketplaceImportProgressed, OpenProjectReading, ProjectTransactionsReading, PortViewerEvent, PortViewerImageFrameFacts, LivePerformanceReading, FinishedPicturesReading, ProjectLogRecordsPushed, PythonLanguageServerEvent, CompGraphInputValueChange, TatolabStatus } from "../shared/tatolab_backend_contract.js";
+import type { FullScreenOutputsReading, MarketplaceImportProgressed, OpenProjectReading, ProjectTransactionsReading, PortViewerEvent, PortViewerImageFrameFacts, LivePerformanceReading, FinishedPicturesReading, ProjectLogRecordsPushed, PythonLanguageServerEvent, CompGraphInputValueChange, TatolabStatus } from "../shared/tatolab_backend_contract.js";
 import {
+  TATOLAB_FULL_SCREEN_OUTPUTS_CHANGED_EVENT,
   TATOLAB_MARKETPLACE_IMPORT_PROGRESSED_EVENT,
   TATOLAB_MODULE_MANAGER_SECTION_ASKED_EVENT,
   TATOLAB_OPEN_PROJECT_CHANGED_EVENT,
@@ -37,7 +38,22 @@ import type { SharedTextureImportOfARuntimeViewerFrame } from "./runtime_viewer_
 import type { WindowFollowingCompGraphs } from "./comp_graph_changes_followed_for_the_windows.js";
 import type { WindowFollowingProjectLogs } from "./project_log_records_followed_for_the_windows.js";
 import type { TatolabAppLog } from "./tatolab_app_log.js";
-import type { MainWindowChrome } from "./platform/main_window_chrome.js";
+import type { FullScreenWindowMechanism, MainWindowChrome } from "./platform/main_window_chrome.js";
+
+/** Where a display lies on the desktop, in the desktop's own units rather than the display's pixels. */
+export interface DisplayBoundsOnTheDesktop {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
+/** How a window that fills a display opens: which display, how the platform fills it, and whether it takes the keyboard focus as it first shows. */
+export interface FullScreenWindowOpening {
+  displayBounds: DisplayBoundsOnTheDesktop;
+  mechanism: FullScreenWindowMechanism;
+  takesTheFocus: boolean;
+}
 
 /** The main window's title, sizes and title bar. */
 export interface MainWindowSpecification {
@@ -49,6 +65,8 @@ export interface MainWindowSpecification {
   /** Whether it first shows maximized on its screen, `width` and `height` being the size it is restored to. */
   opensMaximized: boolean;
   chrome: MainWindowChrome;
+  /** Set for a window that fills a display with nothing of the window's own on it, which closes on Escape and uses neither the sizes nor the chrome; `null` for every other window. */
+  fullScreen: FullScreenWindowOpening | null;
 }
 
 /** Whether a close request closes the window, hides it instead, or keeps it open while the app closes its project first. */
@@ -64,6 +82,8 @@ export interface MainWindowHost {
   hide(): void;
   /** Close the window for good; its close request is not asked. */
   close(): void;
+  /** Fill the display at `displayBounds`, for a window opened with `fullScreen`. */
+  fillTheDisplay(displayBounds: DisplayBoundsOnTheDesktop): void;
   /** Whether the window is on screen: shown and not minimized. */
   isShowing(): boolean;
   /** Send the window's page `eventPayload` on `eventChannel`; a page still loading misses it. */
@@ -122,6 +142,7 @@ export class TatolabMainWindow implements WindowShowingPortViewers, WindowFollow
     private readonly tatolabAppLog: TatolabAppLog,
     /** The folder of the project the window shows, whose comps its status lists first; `null` for the Projects window. */
     private readonly projectFolderItShows: () => string | null = () => null,
+    private readonly fullScreen: FullScreenWindowOpening | null = null,
   ) {}
 
   /** Show the window, creating it the first time, and bring it forward. */
@@ -136,7 +157,12 @@ export class TatolabMainWindow implements WindowShowingPortViewers, WindowFollow
     }
     mainWindowHost.unminimize();
     mainWindowHost.show();
-    mainWindowHost.focus();
+    if (this.fullScreen?.takesTheFocus !== false) mainWindowHost.focus();
+  }
+
+  /** Fill the display at `displayBounds`, for a window that fills one. */
+  fillTheDisplay(displayBounds: DisplayBoundsOnTheDesktop): void {
+    this.mainWindowHost?.fillTheDisplay(displayBounds);
   }
 
   /** Hide the window, keeping it for the next show. */
@@ -175,6 +201,11 @@ export class TatolabMainWindow implements WindowShowingPortViewers, WindowFollow
   /** Send the window `reading` as `tatolab-open-project-changed`; nothing, before the window is first shown, which reads its project when it opens. */
   sendTheWindowTheOpenProject(reading: OpenProjectReading): void {
     this.mainWindowHost?.sendTheWindowAnEvent(TATOLAB_OPEN_PROJECT_CHANGED_EVENT, reading);
+  }
+
+  /** Send the window `reading` as `tatolab-full-screen-outputs-changed`; nothing, before the window is first shown, which reads them when it opens. */
+  sendTheWindowTheFullScreenOutputs(reading: FullScreenOutputsReading): void {
+    this.mainWindowHost?.sendTheWindowAnEvent(TATOLAB_FULL_SCREEN_OUTPUTS_CHANGED_EVENT, reading);
   }
 
   /** Ask the Module manager window to show the section, and page, `asked` names as `tatolab-module-manager-section-asked`; nothing, before the window is first shown, which reads the section last asked when it opens. */
@@ -277,6 +308,7 @@ export class TatolabMainWindow implements WindowShowingPortViewers, WindowFollow
         title: this.windowTitle,
         ...mainWindowSizesOf(this.windowRole),
         chrome: this.mainWindowChrome,
+        fullScreen: this.fullScreen,
       },
       () => this.answerCloseRequest(),
       () => this.noticeItClosed(),

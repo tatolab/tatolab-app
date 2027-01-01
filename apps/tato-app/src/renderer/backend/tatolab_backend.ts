@@ -51,6 +51,8 @@ import type {
   ProjectGraphTransactionTheRuntimeAnswered,
   CompGraphAction,
   ProjectTransactionsReading,
+  FullScreenOutputsReading,
+  PictureShownFullScreen,
   PoppedOutView,
   PackageCatalogReading,
   DependencySourceKind,
@@ -264,6 +266,14 @@ export interface TatolabBackend {
   popOutView(target: PoppedOutView): Promise<void>;
   /** The view this window shows when it is a popped-out view; `null` in the Projects and studio windows. */
   readPoppedOutView(): Promise<PoppedOutView | null>;
+  /** The displays connected and the pictures this studio window's project shows full screen; rejects in words from any other window. */
+  readFullScreenOutputs(): Promise<FullScreenOutputsReading>;
+  /** Fill the connected display `displayId` with `picture`, now and each time the project opens; rejects in words for a display no longer connected. */
+  showPictureFullScreen(displayId: string, picture: PictureShownFullScreen): Promise<void>;
+  /** Stop showing the project's picture on the display `displayId`, as its `FullScreenOutput` names it, and forget it. */
+  stopShowingFullScreen(displayId: string): Promise<void>;
+  /** Calls `listener` with each later reading of `readFullScreenOutputs`; the returned function stops it. */
+  onFullScreenOutputsChanged(listener: (reading: FullScreenOutputsReading) => void): () => void;
   /** Open this studio window's Module manager window on the section, and page, `asked` names, or bring it forward showing them; rejects in words from any other window. */
   openModuleManagerWindow(asked: ModuleManagerSectionAsked): Promise<void>;
   /** This window's workspace when it is a Module manager window, as last read from disk; `null` in any other window. Later readings arrive through `onOpenProjectChanged`. */
