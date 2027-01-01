@@ -3,5 +3,12 @@
   "title": "Scene",
   "icon": "icon.svg",
   "entry": "index.html",
-  "placement": "area"
+  "placement": "area",
+  "settings": {
+    "type": "object",
+    "properties": {
+      "ground_grid": { "type": "boolean", "default": true },
+      "rendered_picture": { "type": "boolean", "default": true }
+    }
+  }
 }

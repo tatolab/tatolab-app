@@ -22,9 +22,9 @@ function graphOfTheTypes(comp: string, nodeTypes: string[], gain: number): CompG
   );
 }
 
-/** A backend whose graph names `served.graphTypes`, each node's gain reading `served.gain`, counting each read, recording the comps followed, and pushing a graph change with `pushTheCompGraphChanged`. */
+/** A backend whose graph names `served.graphTypes`, each node's gain reading `served.gain`, refusing each read while `served.refusal` is set, `served.msUntilRefused` after it was asked, counting each read, recording the comps followed, and pushing a graph change with `pushTheCompGraphChanged`. */
 function countingBackend() {
-  const served: { graphTypes: string[]; gain: number } = { graphTypes: ["A"], gain: 0.5 };
+  const served: { graphTypes: string[]; gain: number; refusal: string | null; msUntilRefused: number } = { graphTypes: ["A"], gain: 0.5, refusal: null, msUntilRefused: 0 };
   const reads = { graph: 0 };
   const compsFollowed = new Set<string>();
   const compGraphChangedListeners = new Set<(comp: string, inputValueChange: CompGraphInputValueChange | null) => void>();
@@ -54,6 +54,9 @@ function countingBackend() {
     },
     describeCompGraph: (comp: string): Promise<CompGraph> => {
       reads.graph += 1;
+      const { refusal, msUntilRefused } = served;
+      if (refusal !== null && msUntilRefused > 0) return new Promise((_, reject) => setTimeout(() => reject(new Error(refusal)), msUntilRefused));
+      if (refusal !== null) return Promise.reject(new Error(refusal));
       return Promise.resolve(graphOfTheTypes(comp, served.graphTypes, served.gain));
     },
   };
@@ -242,4 +245,83 @@ test("a_node_a_commit_adds_has_its_values_told_before_the_graph_that_draws_it", 
   pushTheCompGraphChanged("main");
   await vi.advanceTimersByTimeAsync(10);
   expect(told).toEqual(["values 1", "graph 1", "values 2", "graph 2"]);
+});
+
+const nodesOrWhyNot = (told: CompGraphReading[]) => told.map((reading) => (reading.kind === "read" ? reading.graph.nodes.length : reading.because));
+
+test("a_read_that_fails_once_leaves_the_graph_shown_and_is_made_again_after_a_short_pause", async () => {
+  vi.useFakeTimers();
+  const { backend, served, reads, pushTheCompGraphChanged } = countingBackend();
+  const readings = new CompGraphReadings(backend);
+  const told: CompGraphReading[] = [];
+  readings.watchCompGraph("main", (reading) => told.push(reading));
+  await vi.advanceTimersByTimeAsync(10);
+  served.graphTypes = ["A", "B"];
+  served.refusal = "the runtime did not answer in time";
+  pushTheCompGraphChanged("main");
+  await vi.advanceTimersByTimeAsync(10);
+  expect(nodesOrWhyNot(told)).toEqual([1]);
+  served.refusal = null;
+  await vi.advanceTimersByTimeAsync(1_000);
+  expect(nodesOrWhyNot(told)).toEqual([1, 2]);
+  expect(reads.graph).toBe(3);
+  await vi.advanceTimersByTimeAsync(60_000);
+  expect(reads.graph).toBe(3);
+});
+
+test("a_graph_stays_shown_while_a_busy_runtime_leaves_two_reads_in_a_row_unanswered", async () => {
+  vi.useFakeTimers();
+  const { backend, served, reads, pushTheCompGraphChanged } = countingBackend();
+  const readings = new CompGraphReadings(backend);
+  const told: CompGraphReading[] = [];
+  readings.watchCompGraph("main", (reading) => told.push(reading));
+  await vi.advanceTimersByTimeAsync(10);
+  served.graphTypes = ["A", "B"];
+  served.refusal = "the runtime did not answer in time";
+  served.msUntilRefused = 3_000;
+  pushTheCompGraphChanged("main");
+  await vi.advanceTimersByTimeAsync(6_300);
+  expect(reads.graph).toBe(3);
+  served.refusal = null;
+  await vi.advanceTimersByTimeAsync(8_000);
+  expect(nodesOrWhyNot(told)).toEqual([1, 2]);
+});
+
+test("a_graph_that_keeps_failing_to_read_says_why_within_two_seconds_however_many_changes_are_pushed_and_shows_again_once_it_reads", async () => {
+  vi.useFakeTimers();
+  const { backend, served, reads, pushTheCompGraphChanged } = countingBackend();
+  const readings = new CompGraphReadings(backend);
+  const told: CompGraphReading[] = [];
+  readings.watchCompGraph("main", (reading) => told.push(reading));
+  await vi.advanceTimersByTimeAsync(10);
+  served.refusal = "no runtime answers";
+  for (let pushed = 0; pushed < 20; pushed += 1) {
+    pushTheCompGraphChanged("main");
+    await vi.advanceTimersByTimeAsync(1);
+  }
+  expect(nodesOrWhyNot(told)).toEqual([1]);
+  await vi.advanceTimersByTimeAsync(2_000);
+  expect(nodesOrWhyNot(told)).toEqual([1, "no runtime answers"]);
+  await vi.advanceTimersByTimeAsync(60_000);
+  expect(reads.graph).toBeLessThan(40);
+  served.refusal = null;
+  await vi.advanceTimersByTimeAsync(8_000);
+  expect(nodesOrWhyNot(told)).toEqual([1, "no runtime answers", 1]);
+});
+
+test("a_graph_never_read_says_why_at_once_and_is_read_again_only_while_it_is_watched", async () => {
+  vi.useFakeTimers();
+  const { backend, served, reads } = countingBackend();
+  served.refusal = "no runtime answers";
+  const readings = new CompGraphReadings(backend);
+  const told: CompGraphReading[] = [];
+  const stopWatching = readings.watchCompGraph("main", (reading) => told.push(reading));
+  await vi.advanceTimersByTimeAsync(10);
+  expect(nodesOrWhyNot(told)).toEqual(["no runtime answers"]);
+  await vi.advanceTimersByTimeAsync(1_000);
+  const readsWhileWatched = reads.graph;
+  expect(readsWhileWatched).toBeGreaterThan(1);
+  stopWatching();
+  await vi.advanceTimersByTimeAsync(60_000);
+  expect(reads.graph).toBe(readsWhileWatched);
 });

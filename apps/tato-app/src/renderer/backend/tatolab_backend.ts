@@ -37,7 +37,10 @@ import type {
   PerformanceRecordingTotals,
   PerformanceRecordingsCompared,
   ListVideoCaptureDevicesToolResult,
+  ExternalControlsChange,
+  LearnExternalControlToolResult,
   ListColorSpacesToolResult,
+  ListExternalControlsToolResult,
   ProjectAssetListing,
   ProjectAssetsImported,
   AssetPreviewPicture,
@@ -187,6 +190,12 @@ export interface TatolabBackend {
   setOpenProjectTimeHeld(held: boolean): Promise<void>;
   /** The color spaces, displays, views and looks of the OpenColorIO setup this studio window's project takes its color from, as the runtime's `list_color_spaces` lists them; rejects in the runtime's own words, as for a setup that does not open. */
   listColorSpacesOfTheOpenProject(): Promise<ListColorSpacesToolResult>;
+  /** The MIDI devices connected, whether the runtime listens for OSC messages, and the bindings of this studio window's project, as the runtime's `list_external_controls` lists them; rejects in the runtime's own words. */
+  listExternalControlsOfTheOpenProject(): Promise<ListExternalControlsToolResult>;
+  /** The MIDI or OSC control a person moves next, as the runtime's `learn_external_control` answers it; rejects in the runtime's own words where none can be heard. */
+  learnAnExternalControl(): Promise<LearnExternalControlToolResult>;
+  /** Changes the controls of this studio window's project as `change` says, a binding by the person editing; rejects in the runtime's own words. */
+  changeTheExternalControlsOfTheOpenProject(change: ExternalControlsChange): Promise<void>;
   /** Ask the person for an OpenColorIO setup file in the desktop's open dialog, opened at the window's project folder, answering it by its `/`-separated path inside the project; `null` when they cancel, rejecting in Studio's words for a file outside the project. */
   chooseOcioFileOfTheOpenProject(): Promise<string | null>;
   /** The window's project taking its color from the OpenColorIO setup `ocio` names, by the person editing, one edit Undo takes back; `null` takes OCIO's ACES studio setup again. Rejects in the runtime's own words. */

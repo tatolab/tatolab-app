@@ -29,7 +29,7 @@ const VECTOR_PARTS: Readonly<Record<VectorComponentCount, readonly (keyof Vector
 const TRANSFORM_NUMBER_COUNT = 16;
 
 /** The keys a Vector of `componentCount` holds, in the order a control shows them. */
-function vectorPartsOf(componentCount: VectorComponentCount): readonly (keyof VectorPinValue)[] {
+export function vectorPartsOf(componentCount: VectorComponentCount): readonly (keyof VectorPinValue)[] {
   return VECTOR_PARTS[componentCount];
 }
 

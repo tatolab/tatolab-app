@@ -9,9 +9,13 @@ import { editorViewReportedBy, type PrimIsItsNodes } from "./editor_view_report"
 
 /** The inputs a node that draws an editor view takes, and the output it draws it on. */
 export const EDITOR_VIEW_INPUTS = { camera: "view_camera", field_of_view: "view_field_of_view", width: "view_width", height: "view_height", pick: "pick_at", prim: "view_prim", copy: "view_copy" } as const;
+/** The inputs choosing what a node draws into the scene of its editor view; a scene package from before it could draw them takes none. */
+export const DRAWN_IN_THE_SCENE_INPUTS = { ground_grid: "view_ground_grid", outlines: "view_outlines", through_camera: "view_through_camera", pixels_per_point: "view_pixels_per_point" } as const;
 /** The input naming, by its path, the scene's camera a Scene Render's own picture is seen through. */
 export const LOOKED_THROUGH_INPUT = "camera";
 export const EDITOR_VIEW_OUTPUT = "editor_view";
+/** The output a Scene Render draws what its own camera sees on. */
+export const RENDERED_OUTPUT = "render";
 /** The input a scene runs in by, on a node drawing an editor view and on each node along the chain. */
 const SCENE_INPUT = "scene";
 /** The inputs of a Model: the shape it adds, and the part of the scene it drives in its place. */
@@ -47,6 +51,17 @@ export const MODEL_NODE_TYPE = "tatolab.scene.model:Model";
 function drawsAnEditorView(node: CompGraphNode): boolean {
   const inputs = new Set(node.ports.inputs.map((port) => port.name));
   return inputs.has(EDITOR_VIEW_INPUTS.camera) && inputs.has(EDITOR_VIEW_INPUTS.pick) && node.ports.outputs.some((port) => port.name === EDITOR_VIEW_OUTPUT);
+}
+
+/** Whether `renderer` draws the ground grid and the outlines of lights and cameras into the scene itself. */
+export function drawsTheGridAndOutlines(renderer: CompGraphNode): boolean {
+  const inputs = new Set(renderer.ports.inputs.map((port) => port.name));
+  return Object.values(DRAWN_IN_THE_SCENE_INPUTS).every((input) => inputs.has(input));
+}
+
+/** Whether `renderer` has an output of what its own camera sees. */
+export function hasARenderedPicture(renderer: CompGraphNode): boolean {
+  return renderer.ports.outputs.some((port) => port.name === RENDERED_OUTPUT);
 }
 
 /** The nodes whose scene runs into `renderer`, from the start of the chain to the node linked into it; none when nothing is linked. */

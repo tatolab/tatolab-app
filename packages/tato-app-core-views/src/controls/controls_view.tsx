@@ -4,9 +4,14 @@ import { InputControlBinderContext, useInputControlsOfTheFrame, useInputValuesOf
 import { WaitingState } from "@tatolab/tato-app-view-sdk/design_system/waiting_state";
 import type { StopWatching, TatoAppViewConnection } from "@tatolab/tato-app-view-sdk";
 import type { CompGraphReading, CompTabAddress } from "@tatolab/tato-app-view-sdk/studio_readings";
+import { ToggleIconButton } from "@tatolab/tato-app-view-sdk/design_system/toggle_icon_button";
+import { SlidersVertical } from "lucide-react";
 import { useCallback, useMemo, useState } from "react";
 import { CoreViewFrame } from "../shared/core_view_page";
 import { RefusalOfTheLatestAskBar, useRefusalOfTheLatestAsk } from "../shared/refusal_of_the_latest_ask";
+import { ControlsPanel } from "../external_controls/controls_panel";
+import { ExternalControlsContext, useExternalControlsOfTheProject } from "../external_controls/external_controls_of_the_project";
+import { LearningBar } from "../external_controls/learn_a_control";
 import { GraphInputControl } from "./graph_input_control";
 import { graphInputsOfTheComp, type GraphInputOfTheComp } from "./graph_inputs_of_the_comp";
 import { finishInputsOfTheComp, switchTheFinish, type FinishInput } from "./picture_finish";
@@ -54,6 +59,8 @@ export function ControlsView({ connection }: { connection: TatoAppViewConnection
   }, [graphReading, projectFolder]);
   const [finishRefusal, showTheRefusalOf] = useRefusalOfTheLatestAsk();
   const [compTheFinishWasSwitchedOn, setCompTheFinishWasSwitchedOn] = useState<string | null>(null);
+  const externalControls = useExternalControlsOfTheProject(connection, projectFolder);
+  const [areTheControlsShown, setAreTheControlsShown] = useState(false);
   const finishInputs = performedInputs?.finishInputs ?? NO_FINISH_INPUTS;
   const finishToggle =
     compId === null || projectFolder === null || finishInputs.length === 0 ? null : (
@@ -67,15 +74,26 @@ export function ControlsView({ connection }: { connection: TatoAppViewConnection
       />
     );
   return (
-    <CoreViewFrame connection={connection} toolbarLabel="Perform tools" toolbarTools={finishToggle}>
+    <CoreViewFrame connection={connection} toolbarLabel="Perform tools" toolbarTools={
+        <>
+          {finishToggle}
+          {externalControls !== null && (
+            <ToggleIconButton icon={SlidersVertical} label="Controls" tooltipWhileOff="Show the MIDI and OSC controls" tooltipWhileOn="Hide the MIDI and OSC controls" isOn={areTheControlsShown} onToggled={setAreTheControlsShown} data-perform-controls-toggle="" />
+          )}
+        </>
+      }>
+      <LearningBar controls={externalControls} />
+      {areTheControlsShown && externalControls !== null && <ControlsPanel controls={externalControls} nodes={graphReading?.kind === "read" ? graphReading.graph.nodes : []} />}
       {compTab === null ? (
         activeCompTab.kind === "not_read_yet" ? null : (
           <WaitingState title="No comp is open" explanation="Double-click a comp in the outliner to perform its inputs here." data-controls-state="no_tab" />
         )
       ) : (
         <InputControlBinderContext value={inputControls}>
-          <RefusalOfTheLatestAskBar refusal={compTheFinishWasSwitchedOn === compTab.comp ? finishRefusal : null} />
-          <InputsOfTheTab key={compTab.comp} graphReading={graphReading} graphInputs={performedInputs?.graphInputs ?? []} compTab={compTab} />
+          <ExternalControlsContext value={externalControls}>
+            <RefusalOfTheLatestAskBar refusal={compTheFinishWasSwitchedOn === compTab.comp ? finishRefusal : null} />
+            <InputsOfTheTab key={compTab.comp} graphReading={graphReading} graphInputs={performedInputs?.graphInputs ?? []} compTab={compTab} />
+          </ExternalControlsContext>
         </InputControlBinderContext>
       )}
     </CoreViewFrame>

@@ -295,10 +295,13 @@ export function PropertyTextField({
   isMachineWord = true,
   isTheTypesDefault = false,
   label,
+  placeholder,
   onCommitted,
 }: {
   fieldId: string;
   words: string;
+  /** What stands in the field while it holds no words, as what is taken then. */
+  placeholder?: string;
   /** The field's accessible name where no label points at it, as "Value of brightness". */
   label?: string;
   isMachineWord?: boolean;
@@ -307,7 +310,7 @@ export function PropertyTextField({
   onCommitted?: (words: string) => void;
 }) {
   const editing = useWordsEditedInPlace(words, onCommitted);
-  return <input id={fieldId} aria-label={label} {...editing} className={cn(PROPERTY_FIELD_CLASS_NAMES, isMachineWord && "font-mono", valueToneClassName(isTheTypesDefault))} />;
+  return <input id={fieldId} aria-label={label} placeholder={placeholder} {...editing} className={cn(PROPERTY_FIELD_CLASS_NAMES, "placeholder:text-fg-3", isMachineWord && "font-mono", valueToneClassName(isTheTypesDefault))} />;
 }
 
 /** A name edited in place as a heading: it reads as a title until it is focused, and commits on Enter or on leaving it; a plain heading where it can't be edited. */
