@@ -165,8 +165,8 @@ describe("createElectronTatolabBackend", () => {
 
   it("asks for a recording that counts the graphics card's work when it is to", async () => {
     const fakeBridge = fakeTatolabElectronBridge({ start_a_performance_recording_of_the_open_project: { ok: true, value: null } });
-    await createElectronTatolabBackend(fakeBridge.tatolabElectronBridge).startAPerformanceRecordingOfTheOpenProject(true);
-    expect(fakeBridge.invokedCommands).toEqual([["start_a_performance_recording_of_the_open_project", { counts_graphics_work: true }]]);
+    await createElectronTatolabBackend(fakeBridge.tatolabElectronBridge).startAPerformanceRecordingOfTheOpenProject({ counts_graphics_work: true, counts_each_mesh: true });
+    expect(fakeBridge.invokedCommands).toEqual([["start_a_performance_recording_of_the_open_project", { counts_graphics_work: true, counts_each_mesh: true }]]);
   });
 
   it("sends each command that adds a project under its name, answering what the main process answered", async () => {

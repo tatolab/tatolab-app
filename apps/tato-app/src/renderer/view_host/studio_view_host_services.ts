@@ -9,7 +9,7 @@ import type { ProjectTransactionsReadings } from "./project_transactions_reading
 import type { PythonLanguageServerConnections } from "./python_language_server_connections";
 import type { PortViewerConnections } from "./port_viewer_connections";
 import type { LiveInputValuesEndingWithViews } from "./live_input_values_ending_with_views";
-import type { ProjectCompsRecovery, MarketplaceModuleAdding, MarketplaceReading } from "@tatolab/tato-app-view-sdk/studio_readings";
+import type { ProjectCompsRecovery, MarketplaceModuleAdding, MarketplaceReading, WhatARecordingCounts } from "@tatolab/tato-app-view-sdk/studio_readings";
 import type { AreasForAViewTypeInTheWindow, ListedCompsReading, OpenProjectReading, StopWatching, ProjectChanging, PerformanceRecordingChanging, ProjectCompsRecovering, ProjectAssetsImporting, CompTabAddress, StudioSelection, StudioViewHostServices, StudioViewsReading, ViewOpenedOnAsked, ViewOpening, ViewOpeningTarget } from "./studio_view_contract";
 import type { CompGraphReadings } from "./comp_graph_readings";
 import type { ProjectNodeTypesDescribedReadings } from "./project_node_types_described_readings";
@@ -38,7 +38,7 @@ export interface StudioWindowValuesServedToViews {
 
 /** What the host reads and writes of the open project and its imports for its views: their files through the backend, their logs, node types, assets and history, their language servers, and the port viewers of their running nodes. */
 export interface StudioViewHostProjectServices {
-  backend: Pick<TatolabBackend, "readProjectFile" | "saveProjectFile" | "createNodeFile" | "checkProjectFile" | "listProjectFiles" | "importAssetsIntoTheOpenProject" | "relocateAssetInTheOpenProject" | "readAssetPreviewOfTheOpenProject" | "listAudioCaptureDevices" | "listVideoCaptureDevices" | "listColorSpacesOfTheOpenProject" | "listExternalControlsOfTheOpenProject" | "changeTheExternalControlsOfTheOpenProject" | "setRemoteEventsOfTheOpenProject" | "deleteAssetFromTheOpenProject" | "setNodeTypeGroupInTheOpenProject" | "openModuleManagerWindow" | "readPackageCatalog" | "importFromTheMarketplace" | "reloadProject" | "restartRuntime" | "readAStretchOfAPerformanceRecording" | "readThePicturesOfAPerformanceRecording" | "readABlockOfAPerformanceRecording" | "readTheTotalsOfAPerformanceRecording" | "readTheLogLinesOfAPerformanceRecording" | "readTheLatePicturesOfAPerformanceRecording" | "findABlockOfAPerformanceRecording" | "compareTwoPerformanceRecordings" | "readAProjectTick" | "readThePastHour">;
+  backend: Pick<TatolabBackend, "readProjectFile" | "saveProjectFile" | "createNodeFile" | "checkProjectFile" | "listProjectFiles" | "importAssetsIntoTheOpenProject" | "relocateAssetInTheOpenProject" | "readAssetPreviewOfTheOpenProject" | "listAudioCaptureDevices" | "listVideoCaptureDevices" | "listColorSpacesOfTheOpenProject" | "listExternalControlsOfTheOpenProject" | "changeTheExternalControlsOfTheOpenProject" | "setRemoteEventsOfTheOpenProject" | "deleteAssetFromTheOpenProject" | "setNodeTypeGroupInTheOpenProject" | "openModuleManagerWindow" | "readPackageCatalog" | "importFromTheMarketplace" | "reloadProject" | "restartRuntime" | "readAStretchOfAPerformanceRecording" | "readThePicturesOfAPerformanceRecording" | "readABlockOfAPerformanceRecording" | "readTheTotalsOfAPerformanceRecording" | "readTheLogLinesOfAPerformanceRecording" | "readTheLatePicturesOfAPerformanceRecording" | "readTheMeshesOfAPerformanceRecording" | "readTheShaderNumbersOfAPerformanceRecording" | "findABlockOfAPerformanceRecording" | "compareTwoPerformanceRecordings" | "readAProjectTick" | "readThePastHour">;
   /** The control a person moves next, a key pressed in the window among them; `null` once the person leaves the learn or `ended` aborts. */
   learnAControl(ended: AbortSignal): Promise<LearnExternalControlToolResult | null>;
   projectLogReadings: ProjectLogReadings;
@@ -194,7 +194,7 @@ function setTheRemoteEventsOfTheOpenProjectForAView(projectFolder: string, asked
 /** The performance of the window's project recorded from now on for a view, when `projectFolder` names it; refused for any other folder, or in the runtime's own words. */
 export function startAPerformanceRecordingOfTheOpenProjectForAView(
   projectFolder: string,
-  countsGraphicsWork: boolean,
+  counts: WhatARecordingCounts,
   readTheOpenProject: () => OpenProjectReading,
   performanceRecordingsReadings: Pick<PerformanceRecordingsReadings, "startARecordingOfTheOpenProject">,
 ): Promise<PerformanceRecordingChanging> {
@@ -202,7 +202,7 @@ export function startAPerformanceRecordingOfTheOpenProjectForAView(
   if (openProject.kind !== "read" || openProject.open_project.project.folder !== projectFolder) {
     return Promise.resolve({ kind: "not_changed", because: `Tato Studio records this window's project only, not ${projectFolder}.` });
   }
-  return performanceRecordingsReadings.startARecordingOfTheOpenProject(countsGraphicsWork);
+  return performanceRecordingsReadings.startARecordingOfTheOpenProject(counts);
 }
 
 /** What every view's bridge answers its frame from, read from `sources`, for a project's graph and input values from `compReadings`, and for the open project and its imports from `projectServices`. */
@@ -291,7 +291,7 @@ export function studioViewHostServicesOf(
         (read) => ({ kind: "read", read }),
         (rejection: unknown) => ({ kind: "not_read", because: describeBackendRejection(rejection) }),
       ),
-    startAPerformanceRecordingOfTheProject: (projectFolder, countsGraphicsWork) => startAPerformanceRecordingOfTheOpenProjectForAView(projectFolder, countsGraphicsWork, sources.openProject.readLatest, projectServices.performanceRecordingsReadings),
+    startAPerformanceRecordingOfTheProject: (projectFolder, counts) => startAPerformanceRecordingOfTheOpenProjectForAView(projectFolder, counts, sources.openProject.readLatest, projectServices.performanceRecordingsReadings),
     changeAPerformanceRecording: projectServices.performanceRecordingsReadings.changeARecording,
     exportAPerformanceRecording: projectServices.performanceRecordingsReadings.exportARecording,
     exportATableComparingPerformanceRecordings: projectServices.performanceRecordingsReadings.exportATableComparingRecordings,
@@ -327,6 +327,16 @@ export function studioViewHostServicesOf(
       ),
     readTheLatePicturesOfAPerformanceRecording: (recording, row) =>
       backend.readTheLatePicturesOfAPerformanceRecording(recording, row).then(
+        (read) => ({ kind: "read", read }),
+        (rejection: unknown) => ({ kind: "not_read", because: describeBackendRejection(rejection) }),
+      ),
+    readTheMeshesOfAPerformanceRecording: (recording) =>
+      backend.readTheMeshesOfAPerformanceRecording(recording).then(
+        (read) => ({ kind: "read", read }),
+        (rejection: unknown) => ({ kind: "not_read", because: describeBackendRejection(rejection) }),
+      ),
+    readTheShaderNumbersOfAPerformanceRecording: (recording) =>
+      backend.readTheShaderNumbersOfAPerformanceRecording(recording).then(
         (read) => ({ kind: "read", read }),
         (rejection: unknown) => ({ kind: "not_read", because: describeBackendRejection(rejection) }),
       ),

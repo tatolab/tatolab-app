@@ -13,7 +13,7 @@ import { SearchField } from "@tatolab/tato-app-view-sdk/design_system/search_fie
 import { SegmentedChoiceControl, type SegmentedChoice } from "@tatolab/tato-app-view-sdk/design_system/segmented_choice_control";
 import { useViewReading, useViewReadingSoFar } from "@tatolab/tato-app-view-sdk/design_system/view_readings";
 import { WaitingState } from "@tatolab/tato-app-view-sdk/design_system/waiting_state";
-import type { ListedCompsReading, ListRecordingsToolResult, MeasuredNode, MeasuredWire, PerformanceRecordingExporting, SavedRecordingOnTheWire, StudioSelection } from "@tatolab/tato-app-view-sdk/studio_readings";
+import type { ListedCompsReading, ListRecordingsToolResult, MeasuredNode, MeasuredWire, PerformanceRecordingExporting, SavedRecordingOnTheWire, StudioSelection, WhatARecordingCounts } from "@tatolab/tato-app-view-sdk/studio_readings";
 import { ArrowLeftRight, ChevronDown, ChevronLeft, Flag, Pause, Pin, Play, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { byteLengthInWords } from "../shared/byte_length_words";
@@ -26,8 +26,9 @@ import { useRecordingsCompared, type RecordingsToCompare } from "./comparison/re
 import {
   elapsedWords,
   coresNotSeenWords,
-  COUNTS_NOTHING_THOUGH_ASKED,
+  countsAnything,
   countsGraphicsWorkWords,
+  countsLessThanAskedWords,
   eventsLostOf,
   eventsLostWords,
   graphicsCardWords,
@@ -89,18 +90,26 @@ function RecordingDot() {
 }
 
 /** Record, which says when it counts what the graphics card does, beside the menu that choice is made in. */
-function RecordButton({ disabledReason, onPressed, countsGraphicsWork, onCountsGraphicsWorkChosen }: { disabledReason: string | null; onPressed: () => void; countsGraphicsWork: boolean; onCountsGraphicsWorkChosen: (countsGraphicsWork: boolean) => void }) {
+function RecordButton({ disabledReason, onPressed, counts, onCountsChosen }: { disabledReason: string | null; onPressed: () => void; counts: WhatARecordingCounts; onCountsChosen: (counts: WhatARecordingCounts) => void }) {
   return (
     <span className="inline-flex items-center">
       <ActionButton size="small" disabledReason={disabledReason} onPressed={onPressed} data-performance-record="">
         <RecordingDot />
-        {countsGraphicsWork ? "Record and count" : "Record"}
+        {countsAnything(counts) ? "Record and count" : "Record"}
       </ActionButton>
       <IconButtonMenu icon={ChevronDown} label="What to record" size="compact" data-performance-what-to-record="">
-        <MenuCheckboxItem isChecked={countsGraphicsWork} onCheckedChange={onCountsGraphicsWorkChosen} data-performance-count-graphics-work="">
+        {/* The other two count it too: ticking either ticks it, and unticking it unticks both. */}
+        <MenuCheckboxItem isChecked={countsAnything(counts)} onCheckedChange={(isChosen) => onCountsChosen(isChosen ? { counts_graphics_work: true } : {})} data-performance-count-graphics-work="">
           Count the graphics card's work
         </MenuCheckboxItem>
         <MenuNote>Triangles, pixels and draws of each pass. Slows the card a little.</MenuNote>
+        <MenuCheckboxItem isChecked={counts.counts_each_mesh === true} onCheckedChange={(isChosen) => onCountsChosen({ ...counts, counts_graphics_work: true, counts_each_mesh: isChosen })} data-performance-count-each-mesh="">
+          Mesh by mesh too
+        </MenuCheckboxItem>
+        <MenuCheckboxItem isChecked={counts.counts_shader_numbers === true} onCheckedChange={(isChosen) => onCountsChosen({ ...counts, counts_graphics_work: true, counts_shader_numbers: isChosen })} data-performance-count-shader-numbers="">
+          Numbers its shaders tell too
+        </MenuCheckboxItem>
+        <MenuNote>Such as the lights each pixel worked out. Both slow passes down: take their times from another recording.</MenuNote>
       </IconButtonMenu>
     </span>
   );
@@ -342,7 +351,7 @@ export function PerformanceView({ connection }: { connection: TatoAppViewConnect
   const [search, setSearch] = useState("");
   const [notice, setNotice] = useState<PerformanceNotice | null>(null);
   const [isStarting, setIsStarting] = useState(false);
-  const [countsGraphicsWork, setCountsGraphicsWork] = useState(false);
+  const [counts, setCounts] = useState<WhatARecordingCounts>({});
   const [openRecordingId, setOpenRecordingId] = useState<string | null>(null);
   const [recordingOpenedLast, setRecordingOpenedLast] = useState<string | null>(null);
   const [ticked, setTicked] = useState<readonly string[]>([]);
@@ -353,7 +362,7 @@ export function PerformanceView({ connection }: { connection: TatoAppViewConnect
   const [isAskingToDelete, setIsAskingToDelete] = useState(false);
   const [lastMarkers, setLastMarkers] = useState<ReadonlyMap<string, string>>(new Map());
   const [idsUnderWayBefore, setIdsUnderWayBefore] = useState<readonly string[]>([]);
-  const [isACountingRecordingAwaited, setIsACountingRecordingAwaited] = useState(false);
+  const [countsAwaited, setCountsAwaited] = useState<WhatARecordingCounts | null>(null);
 
   const listing = recordingsReading?.kind === "listed" ? recordingsReading.listing : null;
   const idsUnderWayNow = listing === null ? idsUnderWayBefore : idsUnderWay(listing);
@@ -365,9 +374,10 @@ export function PerformanceView({ connection }: { connection: TatoAppViewConnect
       if (howItEnded !== null) setNotice({ tone: "warning", ...howItEnded });
     }
     const begun = listing.recordings.find((recording) => isUnderWay(recording) && !idsUnderWayBefore.includes(recording.recording_id));
-    if (isACountingRecordingAwaited && begun !== undefined) {
-      setIsACountingRecordingAwaited(false);
-      if (begun.counts_graphics_work !== true) setNotice({ tone: "warning", ...COUNTS_NOTHING_THOUGH_ASKED });
+    if (countsAwaited !== null && begun !== undefined) {
+      setCountsAwaited(null);
+      const countsLess = countsLessThanAskedWords(countsAwaited, begun);
+      if (countsLess !== null) setNotice({ tone: "warning", ...countsLess });
     }
   }
 
@@ -452,10 +462,10 @@ export function PerformanceView({ connection }: { connection: TatoAppViewConnect
   const record = async () => {
     if (openProjectFolder === null) return;
     setIsStarting(true);
-    setIsACountingRecordingAwaited(countsGraphicsWork);
-    const asked = connection.startAPerformanceRecordingOfTheProject(openProjectFolder, countsGraphicsWork);
+    setCountsAwaited(counts);
+    const asked = connection.startAPerformanceRecordingOfTheProject(openProjectFolder, counts);
     await tellWhenRefused("Recording didn't start:", asked);
-    if ((await asked).kind === "refused") setIsACountingRecordingAwaited(false);
+    if ((await asked).kind === "refused") setCountsAwaited(null);
     setIsStarting(false);
   };
   const addAMarker = async (recording: SavedRecordingOnTheWire) => {
@@ -507,7 +517,7 @@ export function PerformanceView({ connection }: { connection: TatoAppViewConnect
     setRecordingOpenedLast(later.recording_id);
     setToCompare([earlier.recording_id, later.recording_id]);
   };
-  const recordButton = <RecordButton disabledReason={whyRecordCannotBePressed} onPressed={() => void record()} countsGraphicsWork={countsGraphicsWork} onCountsGraphicsWorkChosen={setCountsGraphicsWork} />;
+  const recordButton = <RecordButton disabledReason={whyRecordCannotBePressed} onPressed={() => void record()} counts={counts} onCountsChosen={setCounts} />;
   const recordingsTab: ReactNode =
     recordingsReading === null ? null : listing === null ? (
       <WaitingState title="Recordings can't be listed" explanation={recordingsReading.kind === "not_listed" ? recordingsReading.because : undefined} data-performance-state="not_listed" />
@@ -524,7 +534,7 @@ export function PerformanceView({ connection }: { connection: TatoAppViewConnect
         <WaitingState isFailure title="The recordings can't be compared" explanation={comparison.because} data-performance-state="not_compared" />
       )
     ) : openRecording !== null ? (
-      <SavedRecording key={openRecording.recording_id} connection={connection} recording={openRecording.recording_id} />
+      <SavedRecording key={openRecording.recording_id} connection={connection} recording={openRecording.recording_id} listed={openRecording} />
     ) : (
       <RecordingsList
         listing={listing}

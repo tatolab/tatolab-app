@@ -36,6 +36,7 @@ const COMPARED: PerformanceRecordingsCompared = {
   ],
   more_times: false,
   input_values: { that_differ: [{ node: "Scene Render", input: "draw_scale", a: "1", b: "0.67" }], nodes_only_in_a: [], nodes_only_in_b: [], more: false },
+  packages_that_differ: [],
 };
 
 function listed(...recordings: SavedRecordingOnTheWire[]): PerformanceRecordingsReading {
@@ -84,7 +85,7 @@ test("an empty list offers Record, which starts recording the open project, and 
   const { asked } = performanceDrawn(listed(), { kind: "refused", because: "the disk has 640 MB free, and recordings leave 1 GB free" });
   expect(wordsShown()).toContain("No recordings yet");
   await act(async () => fireEvent.click(screen.getByRole("button", { name: "Record" })));
-  expect(asked).toEqual([["start", "/projects/virtual-set", false]]);
+  expect(asked).toEqual([["start", "/projects/virtual-set", {}]]);
   expect(screen.getByRole("alert").textContent).toContain("Recording didn't start: the disk has 640 MB free, and recordings leave 1 GB free");
 });
 
@@ -93,11 +94,26 @@ test("the menu beside Record has it count the graphics card's work, off until it
   fireEvent.click(screen.getByRole("button", { name: "What to record" }));
   fireEvent.click(await screen.findByRole("menuitemcheckbox", { name: "Count the graphics card's work", checked: false }));
   await act(async () => fireEvent.click(screen.getByRole("button", { name: "Record and count", hidden: true })));
-  expect(asked).toEqual([["start", "/projects/virtual-set", true]]);
+  expect(asked).toEqual([["start", "/projects/virtual-set", { counts_graphics_work: true }]]);
   expect(document.querySelector("[data-performance-recording-under-way]")?.textContent).toContain("0 events lost, counting the card's work");
   const whatTheRowSays = (id: string) => document.querySelector(`[data-record-table-row="${id}"]`)?.textContent;
   expect(whatTheRowSays("r1")).toContain("card's work counted");
   expect(whatTheRowSays("r0")).not.toContain("card's work counted");
+});
+
+test("counting mesh by mesh, or the numbers shaders tell, counts the card's work too, and unticking that counts nothing", async () => {
+  const { asked, publish } = performanceDrawn(listed({ ...SAVED, counts_graphics_work: true, counts_each_mesh: true, counts_shader_numbers: true }));
+  expect(document.querySelector('[data-record-table-row="r1"]')?.textContent).toContain("card's work counted mesh by mesh with its shaders' numbers");
+  const tick = async (name: string) => fireEvent.click(await screen.findByRole("menuitemcheckbox", { name }));
+  const record = (name: string) => act(async () => fireEvent.click(screen.getByRole("button", { name, hidden: true })));
+  fireEvent.click(screen.getByRole("button", { name: "What to record" }));
+  await tick("Mesh by mesh too");
+  expect(screen.getByRole("menuitemcheckbox", { name: "Count the graphics card's work", checked: true })).toBeTruthy();
+  await tick("Numbers its shaders tell too");
+  await record("Record and count");
+  expect(asked).toEqual([["start", "/projects/virtual-set", { counts_graphics_work: true, counts_each_mesh: true, counts_shader_numbers: true }]]);
+  publish(listed({ ...UNDER_WAY, counts_graphics_work: true, counts_each_mesh: true }, SAVED));
+  expect(document.querySelector("[data-performance-notice]")?.textContent).toContain("It records without its shaders' numbers: the card's pixel shaders can't write them down.");
 });
 
 test("a recording asked to count that does not says so once it has begun", async () => {
@@ -200,6 +216,16 @@ const compareTheTwo = async () => {
 };
 /** What each cell of the row holding `selector` says. */
 const cellsOfTheRow = (selector: string) => Array.from(document.querySelector(selector)?.closest("tr")?.querySelectorAll("td, th") ?? [], (cell) => cell.textContent);
+
+test("a comparison says when packages were not compared, and that one reading the same in both may differ", async () => {
+  const GRADE = { name: "grade", version: "2.0.0", folder: "/home/sam/grade" };
+  for (const [packages_that_differ, says] of [[null, "Installed packages are not compared"], [[{ name: "grade", a: GRADE, b: GRADE }], "its code may have changed"]] as const) {
+    performanceDrawn(listed(LATER, SAVED), undefined, { kind: "read", read: { ...COMPARED, packages_that_differ: packages_that_differ === null ? null : [...packages_that_differ] } });
+    await compareTheTwo();
+    expect(wordsShown()).toContain(says);
+    cleanup();
+  }
+});
 
 test("Compare compares exactly two recordings ticked, the earlier as A, and one under way can't be ticked", async () => {
   const { asked } = performanceDrawn(listed(UNDER_WAY, LATER, { ...SAVED, recording_id: "r0", name: "Kept" }, SAVED));

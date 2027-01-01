@@ -2,7 +2,7 @@ import type { NodeUiElementsReading } from "@tatolab/tato-app-view-sdk/node_ui_h
 import type { NodeTypeSearchAsk } from "@tatolab/tato-app-view-sdk";
 import type { FinishedPicturesReading } from "@tatolab/tato-app-view-sdk/studio_readings";
 import { afterEach, describe, expect, it } from "vitest";
-import { aBlockBeginningAt, aPictureOfTheRow, anEmptyStretchFrom, logLinesOfThePart, noLatePicturesOfTheRow, theBlockFound, theTwoCompared, totalsOfThePart } from "./performance_recording_readings_test_support";
+import { aBlockBeginningAt, aPictureOfTheRow, anEmptyStretchFrom, logLinesOfThePart, noLatePicturesOfTheRow, THE_LIGHTS_ALONE, THE_ROAD_ALONE, theBlockFound, theTwoCompared, totalsOfThePart } from "./performance_recording_readings_test_support";
 import type { JsonValue, ProjectTransactionsReading, ProjectAssetsReading, StudioViewsReading } from "./studio_view_contract";
 import {
   DJ_DECK_MANIFEST,
@@ -272,7 +272,7 @@ describe("a view's connection to Studio, through the one bridge every view is se
   it("starts, changes and exports a performance recording as asked, a refusal in Studio's or the runtime's words", async () => {
     const { connection } = await connectedView(DJ_DECK_MANIFEST, {});
     expect(await connection.startAPerformanceRecordingOfTheProject("/set")).toEqual({ kind: "done" });
-    expect(await connection.startAPerformanceRecordingOfTheProject("/set", true), "asked to count").toEqual({ kind: "refused", because: "This graphics card counts nothing." });
+    expect(await connection.startAPerformanceRecordingOfTheProject("/set", { counts_shader_numbers: true }), "asked to count").toEqual({ kind: "refused", because: "This graphics card counts nothing." });
     expect(await connection.startAPerformanceRecordingOfTheProject("/elsewhere")).toEqual({ kind: "refused", because: "Tato Studio records this window's project only, not /elsewhere." });
     expect(await connection.changeAPerformanceRecording("r1", { kind: "rename", name: "Before the bloom" })).toEqual({ kind: "done" });
     expect(await connection.changeAPerformanceRecording("r9", { kind: "delete" })).toEqual({ kind: "refused", because: "no recording is named r9" });
@@ -299,6 +299,10 @@ describe("a view's connection to Studio, through the one bridge every view is se
     expect(await connection.readTheLogLinesOfAPerformanceRecording("r1", part)).toEqual({ kind: "read", read: logLinesOfThePart(part) });
     expect(await connection.readTheLogLinesOfAPerformanceRecording("r9", part)).toEqual({ kind: "not_read", because: "no recording is named r9" });
     expect(await connection.readTheLatePicturesOfAPerformanceRecording("r1", 3)).toEqual({ kind: "read", read: noLatePicturesOfTheRow(3) });
+    expect(await connection.readTheMeshesOfAPerformanceRecording("r1")).toEqual({ kind: "read", read: THE_ROAD_ALONE });
+    expect(await connection.readTheMeshesOfAPerformanceRecording("r9")).toEqual({ kind: "not_read", because: "no recording is named r9" });
+    expect(await connection.readTheShaderNumbersOfAPerformanceRecording("r1")).toEqual({ kind: "read", read: THE_LIGHTS_ALONE });
+    expect(await connection.readTheShaderNumbersOfAPerformanceRecording("r9")).toEqual({ kind: "not_read", because: "no recording is named r9" });
     expect(await connection.readTheLatePicturesOfAPerformanceRecording("r9", null)).toEqual({ kind: "not_read", because: "no recording is named r9" });
     const search = { words: "render", number: null, from_ns: 40 };
     expect(await connection.findABlockOfAPerformanceRecording("r1", search)).toEqual({ kind: "read", read: theBlockFound(search) });

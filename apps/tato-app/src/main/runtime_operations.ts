@@ -15,6 +15,7 @@ import type {
   ListColorSpacesToolResult,
   ListRecordingsToolResult,
   PerformanceRecordingChange,
+  WhatARecordingCounts,
   PerformanceRecordingExported,
   PerformanceRecordingBlockAsked,
   PerformanceRecordingPart,
@@ -83,7 +84,7 @@ import {
   projectActionDescriptionFromTheDescribeProjectActionToolResult,
 } from "./project_action_description.js";
 import { queuedProjectActionFromTheToolResult, compAssetChangeFromTheToolResult, type CompAssetChange } from "./comp_changes_on_the_wire.js";
-import { authorOnTheWire, controlOperationReadWith, RuntimeControl, type CompareRecordingsToolResult, type FindRecordedBlockToolResult, type ListLatePicturesToolResult, type ListRecordedLogLinesToolResult, type ReadRecordedBlockToolResult, type ReadRecordingPicturesToolResult, type ReadRecordingStretchToolResult, type TotalRecordedBlocksToolResult } from "./tatolab_runtime_control_operation_call.js";
+import { authorOnTheWire, controlOperationReadWith, RuntimeControl, type CompareRecordingsToolResult, type FindRecordedBlockToolResult, type ListLatePicturesToolResult, type ListRecordedLogLinesToolResult, type ReadRecordedBlockToolResult, type ReadRecordingPicturesToolResult, type ReadRecordingStretchToolResult, type TotalRecordedBlocksToolResult, type TotalRecordedMeshesToolResult, type TotalRecordedShaderNumbersToolResult } from "./tatolab_runtime_control_operation_call.js";
 
 /**
  * `GET requestTarget`'s body, from a `200`, read with `readTheBody`; any other status refused in the runtime's own words, and a body
@@ -145,9 +146,14 @@ export function listPerformanceRecordings(): Effect.Effect<ListRecordingsToolRes
   return RuntimeControl.use((runtimeControl) => runtimeControl.call("list_recordings", {}));
 }
 
-/** The performance of the open project `projectId` recorded from now on, through the runtime's `start_recording`, until it is stopped or reaches the longest a recording records for; with `countsGraphicsWork` it counts what the graphics card does in each pass too. */
-export function startAPerformanceRecording(projectId: string, countsGraphicsWork: boolean): Effect.Effect<void, RuntimeControlFailure, RuntimeControl> {
-  return RuntimeControl.use((runtimeControl) => runtimeControl.call("start_recording", { project_id: projectId, ...(countsGraphicsWork ? { count_graphics_work: true } : {}) })).pipe(Effect.asVoid);
+/** The performance of the open project `projectId` recorded from now on, through the runtime's `start_recording`, until it is stopped or reaches the longest a recording records for; it counts what it is asked to of what the graphics card does too. */
+export function startAPerformanceRecording(projectId: string, { counts_graphics_work, counts_each_mesh, counts_shader_numbers }: WhatARecordingCounts): Effect.Effect<void, RuntimeControlFailure, RuntimeControl> {
+  return RuntimeControl.use((runtimeControl) => runtimeControl.call("start_recording", {
+      project_id: projectId,
+      ...(counts_graphics_work === true ? { count_graphics_work: true } : {}),
+      ...(counts_each_mesh === true ? { count_each_mesh: true } : {}),
+      ...(counts_shader_numbers === true ? { count_shader_numbers: true } : {}),
+    })).pipe(Effect.asVoid);
 }
 
 /** The performance recording `recording` changed as `change` says, through the runtime's `stop_recording`, `change_recording` or `delete_recording`. */
@@ -207,6 +213,19 @@ const MOST_LATE_PICTURES = 200;
 /** The late pictures of the node of `row` in the performance recording `recording`, late as the runtime takes it by itself, its `list_late_pictures` answer passed on as the contract types it. */
 export function readTheLatePicturesOfAPerformanceRecording(recording: string, row: number | null): Effect.Effect<ListLatePicturesToolResult, RuntimeControlFailure, RuntimeControl> {
   return RuntimeControl.use((runtimeControl) => runtimeControl.call("list_late_pictures", { recording_id: recording, row, at_most: MOST_LATE_PICTURES }));
+}
+
+/** The most rows the runtime answers of what a recording counted. */
+const MOST_ROWS_OF_WHAT_WAS_COUNTED = 1_000;
+
+/** The meshes of the performance recording `recording` that counted each, the runtime's `total_recorded_meshes` answer passed on as the contract types it. */
+export function readTheMeshesOfAPerformanceRecording(recording: string): Effect.Effect<TotalRecordedMeshesToolResult, RuntimeControlFailure, RuntimeControl> {
+  return RuntimeControl.use((runtimeControl) => runtimeControl.call("total_recorded_meshes", { recording_id: recording, at_most: MOST_ROWS_OF_WHAT_WAS_COUNTED }));
+}
+
+/** The numbers the shaders of the performance recording `recording` told, the runtime's `total_recorded_shader_numbers` answer passed on as the contract types it. */
+export function readTheShaderNumbersOfAPerformanceRecording(recording: string): Effect.Effect<TotalRecordedShaderNumbersToolResult, RuntimeControlFailure, RuntimeControl> {
+  return RuntimeControl.use((runtimeControl) => runtimeControl.call("total_recorded_shader_numbers", { recording_id: recording, at_most: MOST_ROWS_OF_WHAT_WAS_COUNTED }));
 }
 
 /** One block of the performance recording `recording` by its name, the runtime's `find_recorded_block` answer passed on as the contract types it. */

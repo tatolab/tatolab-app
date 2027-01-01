@@ -28,7 +28,7 @@ function sharedBy(totals: readonly TotalOfRecordedBlocks[], total: TotalOfRecord
 const timesOf = ({ block_count, lasted_ns_in_all, median_lasted_ns, longest_lasted_ns, median_graphics_work, graphics_work_in_all }: TotalOfRecordedBlocks): TimesOfRecordedBlocks => ({ block_count, lasted_ns_in_all, median_lasted_ns, ninety_ninth_lasted_ns: longest_lasted_ns, longest_lasted_ns, median_graphics_work, graphics_work_in_all });
 
 /** `a` and `b` beside each other. */
-export function mockRecordingsCompared(a: SideCompared, b: SideCompared): PerformanceRecordingsCompared {
+export function mockRecordingsCompared(a: SideCompared, b: SideCompared): Omit<PerformanceRecordingsCompared, "packages_that_differ"> {
   const [ofA, ofB] = [a, b].map(({ contents, lastedNs }) => contents.totalsOf({ from_ns: 0, to_ns: lastedNs }).totals);
   const times: ComparedTimesOfRecordedBlocks[] = [];
   const placeOfEach = new Map<string, number>();

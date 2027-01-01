@@ -1,9 +1,9 @@
 // The numbers of a performance recording as the runtime's answers carry them, base64 of one
 // little-endian array after another, read into the typed arrays a view draws from.
 
-import type { FoundInAPerformanceRecording, PerformanceRecordingBlock, PerformanceRecordingLatePictures, PerformanceRecordingLogLines, PerformanceRecordingPictures, PerformanceRecordingStretch, PerformanceRecordingTotals, PerformanceRecordingsCompared, PicturesOfANodeTogether, TimesOfRecordedBlocks, WorkOfAGraphicsPass } from "@tatolab/tato-app-view-sdk/studio_readings";
+import type { FoundInAPerformanceRecording, PerformanceRecordingBlock, PerformanceRecordingLatePictures, PerformanceRecordingLogLines, PerformanceRecordingMeshes, PerformanceRecordingPictures, PerformanceRecordingShaderNumbers, PerformanceRecordingStretch, PerformanceRecordingTotals, PerformanceRecordingsCompared, PicturesOfANodeTogether, TimesOfRecordedBlocks, WorkOfAGraphicsPass } from "@tatolab/tato-app-view-sdk/studio_readings";
 import { Effect } from "effect";
-import type { BlockAtTheOtherEndOfMessages, CompareRecordingsToolResult, FindRecordedBlockToolResult, ListLatePicturesToolResult, ListRecordedLogLinesToolResult, ReadRecordedBlockToolResult, ReadRecordingPicturesToolResult, ReadRecordingStretchToolResult, TotalRecordedBlocksToolResult, WorkOfAGraphicsPass as WorkOfAGraphicsPassOnTheWire } from "./tatolab_runtime_control_operation_call.js";
+import type { BlockAtTheOtherEndOfMessages, CompareRecordingsToolResult, FindRecordedBlockToolResult, ListLatePicturesToolResult, ListRecordedLogLinesToolResult, ReadRecordedBlockToolResult, ReadRecordingPicturesToolResult, ReadRecordingStretchToolResult, TotalRecordedBlocksToolResult, TotalRecordedMeshesToolResult, TotalRecordedShaderNumbersToolResult, WorkOfAGraphicsPass as WorkOfAGraphicsPassOnTheWire } from "./tatolab_runtime_control_operation_call.js";
 import { CommandRefused } from "./window_command.js";
 
 type TypedArrayOver<Numbers> = { new (buffer: ArrayBuffer): Numbers; readonly BYTES_PER_ELEMENT: number };
@@ -110,6 +110,11 @@ function runsForEachPixelOfAMillion(answered: number | bigint | null | undefined
   return answered == null ? null : Number(answered) / 1_000_000;
 }
 
+/** What the runtime answers for each thousand, for each one. */
+function ofEachOfAThousand(answered: number | bigint | null | undefined): number | null {
+  return answered == null ? null : Number(answered) / 1_000;
+}
+
 function graphicsWorkFrom(work: WorkOfAGraphicsPassOnTheWire | null | undefined, runsForEachPixel: number | null): WorkOfAGraphicsPass | null {
   if (work == null) return null;
   return {
@@ -131,6 +136,11 @@ function graphicsWorkFrom(work: WorkOfAGraphicsPassOnTheWire | null | undefined,
     triangles_built_for_rays: numberOrNull(work.triangles_built_for_rays),
     triangles_refitted_for_rays: numberOrNull(work.triangles_refitted_for_rays),
     instances_placed_for_rays: numberOrNull(work.instances_placed_for_rays),
+    structure_triangles: numberOrNull(work.structure_triangles),
+    structure_placings: numberOrNull(work.structure_placings),
+    structure_bytes: numberOrNull(work.structure_bytes),
+    structure_boxes_around_a_point: ofEachOfAThousand(work.structure_boxes_around_1000_points),
+    structure_boxes_met_by_a_ray: ofEachOfAThousand(work.structure_boxes_met_by_1000_rays),
   };
 }
 
@@ -213,12 +223,13 @@ function timesOfOneSideFrom(times: CompareRecordingsToolResult["times"][number][
 }
 
 /** The two recordings the runtime's `compare_recordings` answered beside each other. */
-export function recordingsComparedFrom({ pictures, times, more_times, input_values: values }: CompareRecordingsToolResult): PerformanceRecordingsCompared {
+export function recordingsComparedFrom({ pictures, times, more_times, input_values: values, packages_that_differ }: CompareRecordingsToolResult): PerformanceRecordingsCompared {
   return {
     pictures: { a: picturesTogetherFrom(pictures.a), b: picturesTogetherFrom(pictures.b) },
     times: times.map(({ name, kind, node, inside_of, a, b }) => ({ name, kind, node: node ?? null, inside_of: inside_of ?? null, a: timesOfOneSideFrom(a), b: timesOfOneSideFrom(b) })),
     more_times,
     input_values: values == null ? null : { ...values, that_differ: values.that_differ.map(({ node, input, a, b }) => ({ node, input, a: a ?? null, b: b ?? null })) },
+    packages_that_differ: packages_that_differ ?? null,
   };
 }
 
@@ -246,6 +257,39 @@ export function latePicturesOfARecordingFrom({ node, picture_count, median_gap_n
       shaders_compiled_for_ns: Number(picture.shaders_compiled_for_ns),
       ran_the_longest: picture.ran_the_longest.map(({ name, kind, node: whose, block_count, lasted_ns_in_all }) => ({ name, kind, node: whose ?? null, block_count, lasted_ns_in_all: Number(lasted_ns_in_all) })),
     })),
+  };
+}
+
+/** The meshes the runtime's `total_recorded_meshes` answered. */
+export function meshesOfARecordingFrom({ meshes, more }: TotalRecordedMeshesToolResult): PerformanceRecordingMeshes {
+  return {
+    meshes: meshes.map((total) => ({
+      mesh: total.mesh ?? null,
+      pass: total.pass,
+      node: total.node,
+      counted_in_passes: Number(total.counted_in_passes),
+      instances: Number(total.instances),
+      triangles: Number(total.triangles),
+      triangles_after_clipping: Number(total.triangles_after_clipping),
+      pixel_shader_runs: Number(total.pixel_shader_runs),
+    })),
+    more,
+  };
+}
+
+/** The numbers the runtime's `total_recorded_shader_numbers` answered. */
+export function shaderNumbersOfARecordingFrom({ numbers, more }: TotalRecordedShaderNumbersToolResult): PerformanceRecordingShaderNumbers {
+  return {
+    numbers: numbers.map((total) => ({
+      number: total.number,
+      pass: total.pass,
+      node: total.node,
+      counted_in_passes: Number(total.counted_in_passes),
+      told: Number(total.told),
+      average: Number(total.average_in_thousandths) / 1_000,
+      most: Number(total.most),
+    })),
+    more,
   };
 }
 

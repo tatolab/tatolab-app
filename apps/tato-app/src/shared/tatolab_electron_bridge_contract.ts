@@ -17,6 +17,9 @@ import type {
   FoundInAPerformanceRecording,
   PerformanceRecordingLatePictures,
   PerformanceRecordingLogLines,
+  PerformanceRecordingMeshes,
+  PerformanceRecordingShaderNumbers,
+  WhatARecordingCounts,
   PerformanceRecordingPart,
   PerformanceRecordingSearch,
   PerformanceRecordingPictures,
@@ -125,6 +128,8 @@ export const TATOLAB_COMMAND_NAMES = [
   "read_the_totals_of_a_performance_recording",
   "read_the_log_lines_of_a_performance_recording",
   "read_the_late_pictures_of_a_performance_recording",
+  "read_the_meshes_of_a_performance_recording",
+  "read_the_shader_numbers_of_a_performance_recording",
   "find_a_block_of_a_performance_recording",
   "compare_two_performance_recordings",
   "export_a_table_comparing_performance_recordings",
@@ -529,7 +534,7 @@ export type TatolabCommandSignatures = EveryCommandHasASignature<{
   /** Every performance recording the runtime holds, the latest first, the runtime's `list_recordings` answer as the contract types it; refused in Studio's words for a runtime from before it recorded, else in the runtime's own. */
   list_performance_recordings: { commandArguments: undefined; answer: ListRecordingsToolResult };
   /** From a studio window or a popped-out view only: starts recording the performance of the window's project; refused in the runtime's own words. */
-  start_a_performance_recording_of_the_open_project: { commandArguments: { counts_graphics_work: boolean }; answer: null };
+  start_a_performance_recording_of_the_open_project: { commandArguments: WhatARecordingCounts; answer: null };
   /** `recording` a recording's id; stops, renames, keeps or deletes it, refused in the runtime's own words. */
   change_a_performance_recording: { commandArguments: { recording: string; change: PerformanceRecordingChange }; answer: null };
   /** `recording` a recording's id; copies it to a file the person chooses in the desktop's save dialog, opened on `suggested_name`, answering `null` when they cancel. */
@@ -546,6 +551,10 @@ export type TatolabCommandSignatures = EveryCommandHasASignature<{
   read_the_log_lines_of_a_performance_recording: { commandArguments: { recording: string; part: PerformanceRecordingPart }; answer: PerformanceRecordingLogLines };
   /** The pictures the node of a row in a performance recording, by its id, finished later after the one before than usual, and what ran in each gap. */
   read_the_late_pictures_of_a_performance_recording: { commandArguments: { recording: string; row: number | null }; answer: PerformanceRecordingLatePictures };
+  /** `recording` a recording's id; what the graphics card counted of each mesh in each pass, the runtime's `total_recorded_meshes` answer, refused in the runtime's own words. */
+  read_the_meshes_of_a_performance_recording: { commandArguments: { recording: string }; answer: PerformanceRecordingMeshes };
+  /** `recording` a recording's id; the numbers its pixel shaders told, added up in each pass, the runtime's `total_recorded_shader_numbers` answer, refused in the runtime's own words. */
+  read_the_shader_numbers_of_a_performance_recording: { commandArguments: { recording: string }; answer: PerformanceRecordingShaderNumbers };
   /** `recording` a recording's id; one block of it by its name, the runtime's `find_recorded_block` answer, refused in the runtime's own words. */
   find_a_block_of_a_performance_recording: { commandArguments: { recording: string; search: PerformanceRecordingSearch }; answer: FoundInAPerformanceRecording };
   /** `a` and `b` recordings' ids; the two beside each other, the runtime's `compare_recordings` answer, refused in the runtime's own words. */

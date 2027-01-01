@@ -29,6 +29,9 @@ import type {
   FoundInAPerformanceRecording,
   PerformanceRecordingLatePictures,
   PerformanceRecordingLogLines,
+  PerformanceRecordingMeshes,
+  PerformanceRecordingShaderNumbers,
+  WhatARecordingCounts,
   PerformanceRecordingPart,
   PerformanceRecordingSearch,
   PerformanceRecordingPictures,
@@ -140,8 +143,8 @@ export interface TatolabBackend {
   deleteAssetFromTheOpenProject(asset: string): Promise<void>;
   /** Every performance recording the runtime holds, the latest first, as its `list_recordings` lists them; rejects in words for the person. */
   listPerformanceRecordings(): Promise<ListRecordingsToolResult>;
-  /** Start recording the performance of the window's project, with `countsGraphicsWork` what the graphics card does in each pass counted; rejects in the runtime's own words. */
-  startAPerformanceRecordingOfTheOpenProject(countsGraphicsWork: boolean): Promise<void>;
+  /** Start recording the performance of the window's project, counting what `counts` says of what the graphics card does; rejects in the runtime's own words. */
+  startAPerformanceRecordingOfTheOpenProject(counts: WhatARecordingCounts): Promise<void>;
   /** Stop, rename, keep or delete the performance recording `recording`, by its id; rejects in the runtime's own words. */
   changeAPerformanceRecording(recording: string, change: PerformanceRecordingChange): Promise<void>;
   /** Copy the performance recording `recording`, by its id, to a file the person chooses, the save dialog opened on `suggestedName`; `null` when they cancel. */
@@ -158,6 +161,10 @@ export interface TatolabBackend {
   readTheLogLinesOfAPerformanceRecording(recording: string, part: PerformanceRecordingPart): Promise<PerformanceRecordingLogLines>;
   /** The pictures the node of `row` in the performance recording `recording`, by its id, finished later after the one before than usual, the longest gap first, and what ran in each gap; the node that finishes last for `null`. */
   readTheLatePicturesOfAPerformanceRecording(recording: string, row: number | null): Promise<PerformanceRecordingLatePictures>;
+  /** The meshes of a performance recording that counted each, over all of it. */
+  readTheMeshesOfAPerformanceRecording(recording: string): Promise<PerformanceRecordingMeshes>;
+  /** The numbers the shaders of a performance recording told, over all of it. */
+  readTheShaderNumbersOfAPerformanceRecording(recording: string): Promise<PerformanceRecordingShaderNumbers>;
   /** The block `search` asks for of those of the performance recording `recording`, by its id, whose name holds its words, and how many there are; rejects in the runtime's own words. */
   findABlockOfAPerformanceRecording(recording: string, search: PerformanceRecordingSearch): Promise<FoundInAPerformanceRecording>;
   /** The performance recordings `a` and `b` beside each other, by their ids; rejects in the runtime's own words. */

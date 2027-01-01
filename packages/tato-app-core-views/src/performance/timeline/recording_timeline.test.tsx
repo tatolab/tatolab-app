@@ -1,8 +1,9 @@
 // @vitest-environment happy-dom
 import type { TatoAppViewConnection } from "@tatolab/tato-app-view-sdk";
-import type { PerformanceRecordingBlockAsked, PerformanceRecordingPart, PerformanceRecordingSearch, PerformanceRecordingStretchAsked, TotalOfRecordedBlocks, WorkOfAGraphicsPass } from "@tatolab/tato-app-view-sdk/studio_readings";
+import type { PerformanceRecordingBlockAsked, PerformanceRecordingPart, PerformanceRecordingSearch, PerformanceRecordingStretchAsked, SavedRecordingOnTheWire, TotalOfARecordedMesh, TotalOfRecordedBlocks, WorkOfAGraphicsPass } from "@tatolab/tato-app-view-sdk/studio_readings";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { ShaderNumbersTable } from "./counted_tables";
 import { blockMadeUp, COMPUTING_MADE_UP, drawingMadeUp, foundInTheOneMadeUp, LASTED_NS, latePicturesMadeUp, logLinesMadeUp, MS, picturesMadeUp, recordingMadeUp, totalsMadeUp } from "./recording_made_up_test_support";
 import { SavedRecording } from "./saved_recording";
 import { PIXELS_OF_THE_WHOLE_RECORDING } from "./stretch_reading";
@@ -29,8 +30,18 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+/** The recording made up as the runtime lists it. */
+const LISTED: SavedRecordingOnTheWire = { recording_id: "r1", name: "Made up", is_kept: false, project_id: "p", project_name: "Virtual set", comp_name: "main", runtime_version: "0.68.2", began_at_unix_ms: 1_000, path: "/r1.pftrace", bytes: 9 };
+const DRAWN_BY = { pass: "Opaque", node: "Scene Render", counted_in_passes: 2 };
+/** Three meshes: one no pixel ran for, one most ran for, and one without a name. */
+const MESHES_MADE_UP: readonly TotalOfARecordedMesh[] = [
+  { ...DRAWN_BY, mesh: "/Sign", instances: 1, triangles: 900, triangles_after_clipping: 0, pixel_shader_runs: 0 },
+  { ...DRAWN_BY, mesh: "/Road", instances: 1, triangles: 256, triangles_after_clipping: 200, pixel_shader_runs: 90_000 },
+  { ...DRAWN_BY, mesh: null, instances: 4, triangles: 1_200, triangles_after_clipping: 1_100, pixel_shader_runs: 4_800 },
+];
+
 /** The recording made up, opened, with the stretches and the rows of pictures it was read for. */
-async function opened(refusalOfAStretch: string | null = null, refusalOfABlock: string | null = null, runsStandFor = 1, totals = totalsMadeUp(), workOfTheBlock: WorkOfAGraphicsPass | null = null) {
+async function opened(refusalOfAStretch: string | null = null, refusalOfABlock: string | null = null, runsStandFor = 1, totals = totalsMadeUp(), workOfTheBlock: WorkOfAGraphicsPass | null = null, listed: Partial<SavedRecordingOnTheWire> = {}) {
   const blocksAsked: PerformanceRecordingBlockAsked[] = [];
   const stretches: PerformanceRecordingStretchAsked[] = [];
   const picturesOf: (number | null)[] = [];
@@ -38,6 +49,7 @@ async function opened(refusalOfAStretch: string | null = null, refusalOfABlock: 
   const partsWhoseLogWasRead: PerformanceRecordingPart[] = [];
   const latePicturesOf: (number | null)[] = [];
   const searches: PerformanceRecordingSearch[] = [];
+  const countsRead: string[] = [];
   const answers: Record<string, unknown> = {
     readAStretchOfAPerformanceRecording: async (_recording: string, stretch: PerformanceRecordingStretchAsked) => {
       stretches.push(stretch);
@@ -49,11 +61,13 @@ async function opened(refusalOfAStretch: string | null = null, refusalOfABlock: 
     readTheTotalsOfAPerformanceRecording: async (_recording: string, part: PerformanceRecordingPart) => (partsTotaled.push(part), { kind: "read", read: totals }),
     readTheLogLinesOfAPerformanceRecording: async (_recording: string, part: PerformanceRecordingPart) => (partsWhoseLogWasRead.push(part), { kind: "read", read: logLinesMadeUp() }),
     readTheLatePicturesOfAPerformanceRecording: async (_recording: string, row: number | null) => (latePicturesOf.push(row), { kind: "read", read: row === 1 ? latePicturesMadeUp() : { ...latePicturesMadeUp(), node: "Compositor", late_picture_count: 0, late_pictures: [] } }),
+    readTheMeshesOfAPerformanceRecording: async (recording: string) => (countsRead.push(`meshes of ${recording}`), { kind: "read", read: { meshes: MESHES_MADE_UP, more: true } }),
+    readTheShaderNumbersOfAPerformanceRecording: async (recording: string) => (countsRead.push(`numbers of ${recording}`), { kind: "read", read: { numbers: [{ ...DRAWN_BY, number: "lights", told: 9_000, average: 19.107, most: 41 }, { ...DRAWN_BY, number: "mirrored", told: 9_000, average: 0.002, most: 114 }], more: false } }),
     findABlockOfAPerformanceRecording: async (_recording: string, search: PerformanceRecordingSearch) => (searches.push(search), search.words === "refuse" || search.number === 11 ? { kind: "not_read", because: "the recording was deleted" } : { kind: "read", read: foundInTheOneMadeUp(search) }),
   };
   const connection: TatoAppViewConnection = new Proxy(Object.create(null), { get: (_target, property) => Reflect.get(answers, property) });
-  await act(async () => render(<SavedRecording connection={connection} recording="r1" />));
-  return { stretches, picturesOf, blocksAsked, partsTotaled, partsWhoseLogWasRead, latePicturesOf, searches };
+  await act(async () => render(<SavedRecording connection={connection} recording="r1" listed={{ ...LISTED, ...listed }} />));
+  return { stretches, picturesOf, blocksAsked, partsTotaled, partsWhoseLogWasRead, latePicturesOf, searches, countsRead };
 }
 
 const press = (key: string) => act(async () => fireEvent.keyDown(screen.getByRole("application", { name: "Timeline" }), { key }));
@@ -494,4 +508,66 @@ test("pressing a marker along the top chooses it and opens its group", async () 
   expect(chosen()).toBe("Before the cue Project, markers, at 0.04500 s");
   expect(rowsShown()).toContain("Markers");
   expect(document.activeElement).toBe(screen.getByRole("application", { name: "Timeline" }));
+});
+
+const countedCells = () => [...document.querySelectorAll("[data-recording-counted] tbody tr")].map((row) => [...row.querySelectorAll("td")].map((cell) => cell.textContent));
+
+test("the meshes are in the runtime's order until a heading is pressed, and one drawn for no pixel says so", async () => {
+  const { countsRead } = await opened(null, null, 1, totalsMadeUp(), null, { counts_graphics_work: true, counts_each_mesh: true });
+  await chooseTheTab("Meshes");
+  expect(countedCells()).toEqual([
+    ["/Sign", "Opaque", "Scene Render", "no runs", "900", "0", "0", "1", "2"],
+    ["/Road", "Opaque", "Scene Render", "under 0.01", "256", "200", "90,000", "1", "2"],
+    ["All without a name", "Opaque", "Scene Render", "0.25", "1,200", "1,100", "4,800", "4", "2"],
+  ]);
+  expect(screen.getByText("The 3 with the most triangles for each run are shown.")).toBeTruthy();
+  const order = () => countedCells().map(([mesh]) => mesh);
+  fireEvent.click(screen.getByRole("button", { name: "Pixel runs" }));
+  expect(order()).toEqual(["/Road", "All without a name", "/Sign"]);
+  expect(screen.getByRole("columnheader", { name: "Pixel runs" }).getAttribute("aria-sort")).toBe("descending");
+  fireEvent.click(screen.getByRole("button", { name: "Triangles per run" }));
+  expect(order()).toEqual(["/Sign", "All without a name", "/Road"]);
+  await chooseTheTab("Totals");
+  await chooseTheTab("Meshes");
+  expect(countsRead).toEqual(["meshes of r1"]);
+});
+
+test("the numbers the shaders told show their average and the most", async () => {
+  const { countsRead } = await opened(null, null, 1, totalsMadeUp(), null, { counts_graphics_work: true, counts_shader_numbers: true });
+  await chooseTheTab("Shader numbers");
+  expect(countedCells()).toEqual([
+    ["lights", "Opaque", "Scene Render", "19.11", "41", "9,000", "2"],
+    ["mirrored", "Opaque", "Scene Render", "under 0.01", "114", "9,000", "2"],
+  ]);
+  expect(countsRead).toEqual(["numbers of r1"]);
+});
+
+test("a recording that did not count them says how the next one does, and is asked for nothing", async () => {
+  const { countsRead } = await opened(null, null, 1, totalsMadeUp(), null, { counts_graphics_work: true });
+  const notCounted = () => document.querySelector("[data-recording-not-counted]")?.textContent;
+  await chooseTheTab("Meshes");
+  expect(notCounted()).toBe("This recording did not count mesh by mesh. The next one does with “Mesh by mesh too” ticked beside Record.");
+  await chooseTheTab("Shader numbers");
+  expect(notCounted()).toBe("This recording did not count the numbers its shaders tell. The next one does with “Numbers its shaders tell too” ticked beside Record.");
+  expect(countsRead).toEqual([]);
+});
+
+test("what a recording was made on lists its packages, and one that does not say them says so", async () => {
+  const madeOn = () => document.querySelector("[data-recording-made-on]")?.textContent;
+  await opened(null, null, 1, totalsMadeUp(), null, { counts_graphics_work: true, packages: [{ name: "tatolab-scene", version: "0.68.2", commit: "9c41e07b2f6d" }] });
+  await chooseTheTab("Made on");
+  expect(madeOn()).toBe("ProjectVirtual setCompmainRuntime0.68.2Recorded withcard's work countedInstalled packagestatolab-scene0.68.2, commit 9c41e07");
+  cleanup();
+  await opened();
+  await chooseTheTab("Made on");
+  expect(madeOn()).toBe("ProjectVirtual setCompmainRuntime0.68.2This recording doesn't say which installed packages it was made with.");
+  cleanup();
+  await opened(null, null, 1, totalsMadeUp(), null, { packages: [] });
+  await chooseTheTab("Made on");
+  expect(madeOn()).toContain("No node came from an installed package.");
+});
+
+test("a recording that asked for its shaders' numbers and has none says to record again", async () => {
+  render(<ShaderNumbersTable numbers={{ numbers: [], more: false }} />);
+  expect(document.body.textContent).toBe("No shader told a number. The first recording that counts them has shaders built for it as the project runs, which can take a minute or more: record again.");
 });

@@ -23,6 +23,9 @@ import type {
   FoundInAPerformanceRecording,
   PerformanceRecordingLatePictures,
   PerformanceRecordingLogLines,
+  PerformanceRecordingMeshes,
+  PerformanceRecordingShaderNumbers,
+  WhatARecordingCounts,
   PerformanceRecordingPart,
   FinishedPicturesReading,
   LivePerformanceReading,
@@ -233,7 +236,7 @@ export type ViewAsk =
   /** Turn taking the project's events from other programs on or off, through the runtime's `set_remote_events`. */
   | { kind: "set_remote_events_of_the_project"; project_folder: string; asked: RemoteEventsAsked }
   /** Start recording the performance of the project, until it is stopped or reaches the longest a recording records for, through the runtime's `start_recording`. */
-  | { kind: "start_a_performance_recording_of_the_project"; project_folder: string; counts_graphics_work?: boolean }
+  | ({ kind: "start_a_performance_recording_of_the_project"; project_folder: string } & WhatARecordingCounts)
   /** Change the performance recording `recording`, by its id, as `change` says, through the runtime's `stop_recording`, `change_recording` or `delete_recording`. */
   | { kind: "change_a_performance_recording"; recording: string; change: PerformanceRecordingChange }
   /** Copy the performance recording `recording`, by its id, to a file the person chooses in the desktop's save dialog, opened on `suggested_name`, through the runtime's `export_recording`. */
@@ -249,6 +252,10 @@ export type ViewAsk =
   /** The lines of the project's log written on the part `part` of the performance recording `recording`, through the runtime's `list_recorded_log_lines`. */
   | { kind: "read_the_log_lines_of_a_performance_recording"; recording: string; part: PerformanceRecordingPart }
   | { kind: "read_the_late_pictures_of_a_performance_recording"; recording: string; row: number | null }
+  /** The meshes of the performance recording `recording`, by its id, through the runtime's `total_recorded_meshes`. */
+  | { kind: "read_the_meshes_of_a_performance_recording"; recording: string }
+  /** The numbers the shaders of the performance recording `recording` told, by its id, through the runtime's `total_recorded_shader_numbers`. */
+  | { kind: "read_the_shader_numbers_of_a_performance_recording"; recording: string }
   | { kind: "find_a_block_of_a_performance_recording"; recording: string; search: PerformanceRecordingSearch }
   /** The performance recordings `a` and `b` beside each other, by their ids, through the runtime's `compare_recordings`. */
   | { kind: "compare_two_performance_recordings"; a: string; b: string }
@@ -357,6 +364,8 @@ export type ViewAskAnswer =
   | { kind: "performance_recording_totals_read"; totals: PerformanceRecordingTotals }
   | { kind: "performance_recording_log_lines_read"; log_lines: PerformanceRecordingLogLines }
   | { kind: "performance_recording_late_pictures_read"; late_pictures: PerformanceRecordingLatePictures }
+  | { kind: "performance_recording_meshes_read"; meshes: PerformanceRecordingMeshes }
+  | { kind: "performance_recording_shader_numbers_read"; shader_numbers: PerformanceRecordingShaderNumbers }
   | { kind: "performance_recording_searched"; found: FoundInAPerformanceRecording }
   | { kind: "performance_recordings_compared"; compared: PerformanceRecordingsCompared }
   | { kind: "project_tick_read"; project_tick: ProjectTick }

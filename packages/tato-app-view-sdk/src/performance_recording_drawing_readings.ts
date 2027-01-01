@@ -1,9 +1,9 @@
 // What a performance recording holds, as a view draws it: arrays of numbers, one place in each for a
 // block, a stretch of a line, a picture or a tick. Times are nanoseconds after the recording began.
 
-import type { KindOfARecordedRow, LogLevel, RowOfARecording, WhatARecordedTickCountsOnTheWire } from "@tatolab/runtime-client/contract";
+import type { KindOfARecordedRow, LogLevel, PackageOfARecording, PackageThatDiffers, RowOfARecording, WhatARecordedTickCountsOnTheWire } from "@tatolab/runtime-client/contract";
 
-export type { KindOfARecordedRow, LogLevel, RowOfARecording, WhatARecordedTickCountsOnTheWire };
+export type { KindOfARecordedRow, LogLevel, PackageOfARecording, PackageThatDiffers, RowOfARecording, WhatARecordedTickCountsOnTheWire };
 
 /** Set in a block's `marks` when it ended by raising. */
 export const MARK_OF_A_BLOCK_THAT_RAISED = 1;
@@ -135,6 +135,59 @@ export type WorkOfAGraphicsPass = {
   triangles_refitted_for_rays: number | null;
   /** The copies of meshes it placed in the scenes rays are traced through. */
   instances_placed_for_rays: number | null;
+  /** The structure it traced its rays through, `null` for a pass that traced none or may trace through several: the triangles in it, each mesh's once however often it is placed. */
+  structure_triangles: number | null;
+  /** The meshes placed in it where a ray may hit them, each copy counted. */
+  structure_placings: number | null;
+  structure_bytes: number | null;
+  /** How many of the boxes around its placed meshes a point between them lies in on average; `null` too where the node that built it said no boxes. */
+  structure_boxes_around_a_point: number | null;
+  /** How many of those boxes a ray through all of it, with nothing in its way, passes through on average. */
+  structure_boxes_met_by_a_ray: number | null;
+};
+
+/** What a performance recording counts of what the graphics card does, asked for as it starts: each pass, as well as each mesh a pass draws by itself, or the numbers the pixel shaders tell. Each of the last two counts each pass too. */
+export type WhatARecordingCounts = { counts_graphics_work?: boolean; counts_each_mesh?: boolean; counts_shader_numbers?: boolean };
+
+/** What the graphics card counted of one mesh in one pass over a whole performance recording. */
+export type TotalOfARecordedMesh = {
+  /** The name its node calls it by; `null` for all the pass drew that its node named no mesh of. */
+  mesh: string | null;
+  pass: string;
+  node: string;
+  counted_in_passes: number;
+  /** The most instances of it the pass drew at once. */
+  instances: number;
+  triangles: number;
+  triangles_after_clipping: number;
+  pixel_shader_runs: number;
+};
+
+/** The meshes of a performance recording that counted each, as the runtime's `total_recorded_meshes` answers them: those drawn with the most triangles for each run of the pixel shader first. */
+export type PerformanceRecordingMeshes = {
+  meshes: TotalOfARecordedMesh[];
+  /** Whether there are more than the runtime answers at once. */
+  more: boolean;
+};
+
+/** What the pixel shader of one pass told of one number over a whole performance recording. */
+export type TotalOfARecordedShaderNumber = {
+  /** The name its shader tells it by. */
+  number: string;
+  pass: string;
+  node: string;
+  counted_in_passes: number;
+  /** How many times it was told in all. */
+  told: number;
+  average: number;
+  most: number;
+};
+
+/** The numbers the shaders of a performance recording that added them up told, as the runtime's `total_recorded_shader_numbers` answers them, by node, pass and name. */
+export type PerformanceRecordingShaderNumbers = {
+  numbers: TotalOfARecordedShaderNumber[];
+  /** Whether there are more than the runtime answers at once. */
+  more: boolean;
 };
 
 /** One block of a performance recording beside every other of its name on its row, and what ran while it did, as the runtime's `read_recorded_block` answers it. */
@@ -262,6 +315,8 @@ export type PerformanceRecordingsCompared = {
   more_times: boolean;
   /** `null` when either recording kept none, as one an earlier runtime made did not. */
   input_values: ComparedInputValues | null;
+  /** The installed packages that were not the same in both, or whose code nothing tells, so that they may not have been; `null` when either recording does not know its packages. */
+  packages_that_differ: PackageThatDiffers[] | null;
 };
 
 /** One line of the project's log in a performance recording. */

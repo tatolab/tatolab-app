@@ -44,6 +44,9 @@ import type {
   FoundInAPerformanceRecording,
   PerformanceRecordingLatePictures,
   PerformanceRecordingLogLines,
+  PerformanceRecordingMeshes,
+  PerformanceRecordingShaderNumbers,
+  WhatARecordingCounts,
   PerformanceRecordingPart,
   PerformanceRecordingSearch,
   PerformanceRecordingPictures,
@@ -247,8 +250,8 @@ export interface TatoAppViewConnection {
   changeTheExternalControlsOfTheProject(projectFolder: string, change: ExternalControlsChange): Promise<ViewAskDone>;
   /** Turn taking the events other programs send the project in `projectFolder` on or off, answering the token they send with each; refused in the runtime's own words, and for a view a project brings. */
   setRemoteEventsOfTheProject(projectFolder: string, asked: RemoteEventsAsked): Promise<RemoteEventsSetting>;
-  /** Start recording the performance of the project in `projectFolder`, until it is stopped or reaches the longest a recording records for; refused in the runtime's own words, as with too little free on the disk. With `countsGraphicsWork` it counts what the graphics card does in each pass too, which slows the card a little. */
-  startAPerformanceRecordingOfTheProject(projectFolder: string, countsGraphicsWork?: boolean): Promise<ViewAskDone>;
+  /** Start recording the performance of the project in `projectFolder`, until it is stopped or reaches the longest a recording records for; refused in the runtime's own words, as with too little free on the disk. It counts what `counts` says of what the graphics card does too, which slows the card. */
+  startAPerformanceRecordingOfTheProject(projectFolder: string, counts?: WhatARecordingCounts): Promise<ViewAskDone>;
   /** Stop, rename, keep or delete the performance recording `recording`, by its id; refused in the runtime's own words, and for a view a project brings. */
   changeAPerformanceRecording(recording: string, change: PerformanceRecordingChange): Promise<ViewAskDone>;
   /** Copy the performance recording `recording`, by its id, to a file the person chooses in the desktop's save dialog, opened on `suggestedName`, which Perfetto opens; refused for a view a project brings. */
@@ -265,6 +268,10 @@ export interface TatoAppViewConnection {
   readTheLogLinesOfAPerformanceRecording(recording: string, part: PerformanceRecordingPart): Promise<PerformanceRecordingReading<PerformanceRecordingLogLines>>;
   /** The pictures the node of `row` in the performance recording `recording`, by its id, finished later after the one before than usual, the longest gap first, and what ran in each gap; the node that finishes last for `null`; refused as a stretch is. */
   readTheLatePicturesOfAPerformanceRecording(recording: string, row: number | null): Promise<PerformanceRecordingReading<PerformanceRecordingLatePictures>>;
+  /** The meshes of the performance recording `recording`, by its id, that counted each, over all of it; refused as a stretch is. */
+  readTheMeshesOfAPerformanceRecording(recording: string): Promise<PerformanceRecordingReading<PerformanceRecordingMeshes>>;
+  /** The numbers the shaders of the performance recording `recording`, by its id, told, over all of it; refused as a stretch is. */
+  readTheShaderNumbersOfAPerformanceRecording(recording: string): Promise<PerformanceRecordingReading<PerformanceRecordingShaderNumbers>>;
   /** The block `search` asks for of those of the performance recording `recording`, by its id, whose name holds its words, and how many there are. */
   findABlockOfAPerformanceRecording(recording: string, search: PerformanceRecordingSearch): Promise<PerformanceRecordingReading<FoundInAPerformanceRecording>>;
   /** The performance recordings `a` and `b` beside each other, by their ids: their pictures, how long each node's runs, steps and passes took in both, and the input values that differed as they began; refused as a stretch is. */
@@ -528,7 +535,7 @@ export function connectToTatoAppOverPort(port: MessagePort): Promise<TatoAppView
           if (answer.kind === "remote_events_set") return { kind: "set", set: answer.set };
           return { kind: "not_set", because: answer.kind === "refused" ? answer.because : `Tato Studio answered with ${answer.kind}.` };
         }),
-      startAPerformanceRecordingOfTheProject: (projectFolder, countsGraphicsWork = false) => ask({ kind: "start_a_performance_recording_of_the_project", project_folder: projectFolder, counts_graphics_work: countsGraphicsWork }).then(doneOf),
+      startAPerformanceRecordingOfTheProject: (projectFolder, counts = {}) => ask({ kind: "start_a_performance_recording_of_the_project", project_folder: projectFolder, ...counts }).then(doneOf),
       changeAPerformanceRecording: (recording, change) => ask({ kind: "change_a_performance_recording", recording, change }).then(doneOf),
       exportAPerformanceRecording: (recording, suggestedName) =>
         ask({ kind: "export_a_performance_recording", recording, suggested_name: suggestedName }).then(exportingOf),
@@ -576,6 +583,16 @@ export function connectToTatoAppOverPort(port: MessagePort): Promise<TatoAppView
       readTheLatePicturesOfAPerformanceRecording: (recording, row) =>
         ask({ kind: "read_the_late_pictures_of_a_performance_recording", recording, row }).then((answer): PerformanceRecordingReading<PerformanceRecordingLatePictures> => {
           if (answer.kind === "performance_recording_late_pictures_read") return { kind: "read", read: answer.late_pictures };
+          return { kind: "not_read", because: answer.kind === "refused" ? answer.because : `Tato Studio answered with ${answer.kind}.` };
+        }),
+      readTheMeshesOfAPerformanceRecording: (recording) =>
+        ask({ kind: "read_the_meshes_of_a_performance_recording", recording }).then((answer): PerformanceRecordingReading<PerformanceRecordingMeshes> => {
+          if (answer.kind === "performance_recording_meshes_read") return { kind: "read", read: answer.meshes };
+          return { kind: "not_read", because: answer.kind === "refused" ? answer.because : `Tato Studio answered with ${answer.kind}.` };
+        }),
+      readTheShaderNumbersOfAPerformanceRecording: (recording) =>
+        ask({ kind: "read_the_shader_numbers_of_a_performance_recording", recording }).then((answer): PerformanceRecordingReading<PerformanceRecordingShaderNumbers> => {
+          if (answer.kind === "performance_recording_shader_numbers_read") return { kind: "read", read: answer.shader_numbers };
           return { kind: "not_read", because: answer.kind === "refused" ? answer.because : `Tato Studio answered with ${answer.kind}.` };
         }),
       findABlockOfAPerformanceRecording: (recording, search) =>

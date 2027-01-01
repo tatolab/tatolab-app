@@ -2,27 +2,32 @@ import { cn } from "cn";
 import type { TatoAppViewConnection } from "@tatolab/tato-app-view-sdk";
 import { IconButton } from "@tatolab/tato-app-view-sdk/design_system/icon_button";
 import { RefusalLine } from "@tatolab/tato-app-view-sdk/design_system/refusal_line";
-import type { PerformanceRecordingPart, PerformanceRecordingReading, RecordedLogLine } from "@tatolab/tato-app-view-sdk/studio_readings";
+import type { PerformanceRecordingPart, PerformanceRecordingReading, RecordedLogLine, SavedRecordingOnTheWire } from "@tatolab/tato-app-view-sdk/studio_readings";
 import { X } from "lucide-react";
 import { useCallback, useId, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { MeshesTable, ShaderNumbersTable } from "./counted_tables";
 import { FlameGraph } from "./flame_graph";
 import { LatePicturesTable } from "./late_pictures_table";
 import { LogLinesTable } from "./log_lines_table";
+import { MadeOn } from "./made_on";
 import { usePartRead } from "./part_reading";
 import { durationWords, momentWords } from "./recorded_words";
 import { lengthOfTheStretch, type StretchInView } from "./stretch_in_view";
 import type { ChosenBlock } from "./timeline_painting";
 import { TotalsTable, type WhatTotalsShow } from "./totals_table";
 
-/** What the panel under a timeline shows: the block chosen, what a stretch of the recording holds, or the late pictures of all of it. */
-export type RecordingPanelTab = "block" | "totals" | "flame_graph" | "late_pictures" | "log_lines";
+/** What the panel under a timeline shows: the block chosen, what a stretch of the recording holds, or, of all of it, its late pictures, its meshes, the numbers its shaders told or what it was made on. */
+export type RecordingPanelTab = "block" | "totals" | "flame_graph" | "meshes" | "shader_numbers" | "late_pictures" | "log_lines" | "made_on";
 
 const TABS: readonly { tab: RecordingPanelTab; label: string }[] = [
   { tab: "block", label: "Selection" },
   { tab: "totals", label: "Totals" },
   { tab: "flame_graph", label: "Flame graph" },
+  { tab: "meshes", label: "Meshes" },
+  { tab: "shader_numbers", label: "Shader numbers" },
   { tab: "late_pictures", label: "Late pictures" },
   { tab: "log_lines", label: "Logs" },
+  { tab: "made_on", label: "Made on" },
 ];
 
 function TabStrip({ shown, panelId, onChosen }: { shown: RecordingPanelTab; panelId: string; onChosen: (tab: RecordingPanelTab) => void }) {
@@ -70,10 +75,20 @@ function PartHeld<What>({ reading, whatItIs, children }: { reading: PerformanceR
   );
 }
 
-/** The tabs under a recording's timeline: the block chosen, then what the stretch chosen holds, or the whole recording while none is, and its late pictures. */
+/** What a tab says of a recording that did not count what it shows, and how the next is made to. */
+function NotCounted({ what, choice }: { what: string; choice: string }) {
+  return (
+    <p className="border-t border-studio-area-header-line px-3 py-2.5 text-2xs text-fg-3" data-recording-not-counted="">
+      This recording did not count {what}. The next one does with “{choice}” ticked beside Record.
+    </p>
+  );
+}
+
+/** The tabs under a recording's timeline: the block chosen, then what the stretch chosen holds, or the whole recording while none is, and, always of the whole recording, its meshes, the numbers its shaders told, its late pictures and what it was made on. */
 export function RecordingPanel({
   connection,
   recording,
+  listed,
   lastedNs,
   picturesOfRow,
   stretch,
@@ -87,6 +102,8 @@ export function RecordingPanel({
 }: {
   connection: TatoAppViewConnection;
   recording: string;
+  /** It as the runtime lists it. */
+  listed: SavedRecordingOnTheWire;
   lastedNs: number;
   /** The row of the node whose late pictures are listed; `null` for the one that finishes last. */
   picturesOfRow: number | null;
@@ -122,6 +139,16 @@ export function RecordingPanel({
     useMemo(() => ({ row: picturesOfRow }), [picturesOfRow]),
     tab === "late_pictures",
   );
+  const meshes = usePartRead(
+    useCallback((asked: string) => connection.readTheMeshesOfAPerformanceRecording(asked), [connection]),
+    recording,
+    tab === "meshes" && listed.counts_each_mesh === true,
+  );
+  const shaderNumbers = usePartRead(
+    useCallback((asked: string) => connection.readTheShaderNumbersOfAPerformanceRecording(asked), [connection]),
+    recording,
+    tab === "shader_numbers" && listed.counts_shader_numbers === true,
+  );
   return (
     <>
       <div className="flex h-7.5 shrink-0 items-center justify-between gap-2 border-t border-studio-area-header-line bg-studio-area-header pr-2">
@@ -143,6 +170,22 @@ export function RecordingPanel({
             {(read) => <FlameGraph totals={read} />}
           </PartHeld>
         )}
+        {tab === "meshes" &&
+          (listed.counts_each_mesh === true ? (
+            <PartHeld reading={meshes} whatItIs="Its meshes">
+              {(read) => <MeshesTable meshes={read} />}
+            </PartHeld>
+          ) : (
+            <NotCounted what="mesh by mesh" choice="Mesh by mesh too" />
+          ))}
+        {tab === "shader_numbers" &&
+          (listed.counts_shader_numbers === true ? (
+            <PartHeld reading={shaderNumbers} whatItIs="The numbers its shaders told">
+              {(read) => <ShaderNumbersTable numbers={read} />}
+            </PartHeld>
+          ) : (
+            <NotCounted what="the numbers its shaders tell" choice="Numbers its shaders tell too" />
+          ))}
         {tab === "late_pictures" && (
           <PartHeld reading={latePictures} whatItIs="The late pictures">
             {(read) => <LatePicturesTable late={read} lastedNs={lastedNs} stretch={stretch} onGapChosen={onGapChosen} />}
@@ -153,6 +196,7 @@ export function RecordingPanel({
             {(read) => <LogLinesTable lines={read} chosen={chosen} onChosen={onLogLineChosen} />}
           </PartHeld>
         )}
+        {tab === "made_on" && <MadeOn recording={listed} />}
       </div>
     </>
   );

@@ -1,6 +1,6 @@
 // What a test's host answers of a performance recording.
 
-import type { FoundInAPerformanceRecording, PerformanceRecordingBlock, PerformanceRecordingLatePictures, PerformanceRecordingLogLines, PerformanceRecordingPart, PerformanceRecordingPictures, PerformanceRecordingSearch, PerformanceRecordingStretch, PerformanceRecordingTotals, PerformanceRecordingsCompared } from "@tatolab/tato-app-view-sdk/studio_readings";
+import type { FoundInAPerformanceRecording, PerformanceRecordingBlock, PerformanceRecordingLatePictures, PerformanceRecordingLogLines, PerformanceRecordingMeshes, PerformanceRecordingPart, PerformanceRecordingPictures, PerformanceRecordingSearch, PerformanceRecordingShaderNumbers, PerformanceRecordingStretch, PerformanceRecordingTotals, PerformanceRecordingsCompared } from "@tatolab/tato-app-view-sdk/studio_readings";
 
 /** A stretch from `fromNs` of a recording with nothing on it but its project's row. */
 export function anEmptyStretchFrom(fromNs: number): PerformanceRecordingStretch {
@@ -70,6 +70,7 @@ export function theTwoCompared(a: string, b: string): PerformanceRecordingsCompa
     ],
     more_times: false,
     input_values: null,
+    packages_that_differ: null,
   };
 }
 
@@ -82,6 +83,12 @@ export function logLinesOfThePart({ from_ns }: PerformanceRecordingPart): Perfor
 export function noLatePicturesOfTheRow(row: number | null): PerformanceRecordingLatePictures {
   return { node: `row ${row ?? "that finishes last"}`, picture_count: 2, median_gap_ns: 16, late_after_ns: 24, late_picture_count: 0, late_pictures: [] };
 }
+
+/** The meshes of a recording that drew one. */
+export const THE_ROAD_ALONE: PerformanceRecordingMeshes = { meshes: [{ mesh: "/Street/Road", pass: "Opaque", node: "Scene Render", counted_in_passes: 2, instances: 1, triangles: 256, triangles_after_clipping: 200, pixel_shader_runs: 900 }], more: false };
+
+/** The numbers of a recording whose shaders told one. */
+export const THE_LIGHTS_ALONE: PerformanceRecordingShaderNumbers = { numbers: [{ number: "lights", pass: "Opaque", node: "Scene Render", counted_in_passes: 2, told: 900, average: 1.5, most: 4 }], more: false };
 
 /** The one block a search finds, named by its words where it was looked for. */
 export function theBlockFound({ words, from_ns }: PerformanceRecordingSearch): FoundInAPerformanceRecording {

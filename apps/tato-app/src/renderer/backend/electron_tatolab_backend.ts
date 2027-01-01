@@ -46,8 +46,8 @@ export function createElectronTatolabBackend(tatolabElectronBridge: TatolabElect
     importAssetsIntoTheOpenProject: (media) => invokeTatolabCommand("import_assets_into_the_open_project", { media }),
     readAssetPreviewOfTheOpenProject: (asset) => invokeTatolabCommand("read_asset_preview_of_the_open_project", { asset }),
     listPerformanceRecordings: () => invokeTatolabCommand("list_performance_recordings", undefined),
-    startAPerformanceRecordingOfTheOpenProject: async (countsGraphicsWork) => {
-      await invokeTatolabCommand("start_a_performance_recording_of_the_open_project", { counts_graphics_work: countsGraphicsWork });
+    startAPerformanceRecordingOfTheOpenProject: async (counts) => {
+      await invokeTatolabCommand("start_a_performance_recording_of_the_open_project", counts);
     },
     changeAPerformanceRecording: async (recording, change) => {
       await invokeTatolabCommand("change_a_performance_recording", { recording, change });
@@ -59,6 +59,8 @@ export function createElectronTatolabBackend(tatolabElectronBridge: TatolabElect
     readTheTotalsOfAPerformanceRecording: (recording, part) => invokeTatolabCommand("read_the_totals_of_a_performance_recording", { recording, part }),
     readTheLogLinesOfAPerformanceRecording: (recording, part) => invokeTatolabCommand("read_the_log_lines_of_a_performance_recording", { recording, part }),
     readTheLatePicturesOfAPerformanceRecording: (recording, row) => invokeTatolabCommand("read_the_late_pictures_of_a_performance_recording", { recording, row }),
+    readTheMeshesOfAPerformanceRecording: (recording) => invokeTatolabCommand("read_the_meshes_of_a_performance_recording", { recording }),
+    readTheShaderNumbersOfAPerformanceRecording: (recording) => invokeTatolabCommand("read_the_shader_numbers_of_a_performance_recording", { recording }),
     findABlockOfAPerformanceRecording: (recording, search) => invokeTatolabCommand("find_a_block_of_a_performance_recording", { recording, search }),
     compareTwoPerformanceRecordings: (a, b) => invokeTatolabCommand("compare_two_performance_recordings", { a, b }),
     exportATableComparingPerformanceRecordings: (table, suggestedName) => invokeTatolabCommand("export_a_table_comparing_performance_recordings", { table, suggested_name: suggestedName }),

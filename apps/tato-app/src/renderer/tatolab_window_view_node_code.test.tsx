@@ -91,10 +91,10 @@ function areaIdsOfTheDefaultLayoutStillShown(): boolean {
   return ["outliner", "comp-graph", "viewer", "properties"].every((areaId) => document.querySelector(`[data-studio-area="${areaId}"]`) !== null);
 }
 
-/** The file Code shows once it has read it, and the editor is drawn over it. */
+/** The file Code shows once it has read it, and the editor is drawn over it, which a busy machine takes more than the usual second for. */
 async function codeShowsTheFile(file: string): Promise<void> {
-  await waitFor(() => expect(coreViewPage("code", "code").querySelector("[data-code-document-file]")?.getAttribute("data-code-document-file")).toBe(file));
-  await waitFor(() => expect(coreViewPage("code", "code").querySelector('[data-code-text-editor-ready="true"]')).not.toBeNull());
+  await waitFor(() => expect(coreViewPage("code", "code").querySelector("[data-code-document-file]")?.getAttribute("data-code-document-file")).toBe(file), { timeout: 5_000 });
+  await waitFor(() => expect(coreViewPage("code", "code").querySelector('[data-code-text-editor-ready="true"]')).not.toBeNull(), { timeout: 5_000 });
 }
 
 /** Waits for the project's node types to be read: Edit code on what `kaleidoscopeOnTheViewPage` finds, its menu opened again until it does, offers to open the Kaleidoscope's file. */

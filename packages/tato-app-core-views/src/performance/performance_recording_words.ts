@@ -1,6 +1,6 @@
 // A performance recording as the Performance view words it: how long, how large, when, and how it ended.
 
-import type { ListRecordingsToolResult, SavedRecordingOnTheWire } from "@tatolab/tato-app-view-sdk/studio_readings";
+import type { ListRecordingsToolResult, PackageOfARecording, SavedRecordingOnTheWire, WhatARecordingCounts } from "@tatolab/tato-app-view-sdk/studio_readings";
 import { byteLengthInWords } from "../shared/byte_length_words";
 import { calendarDaysBefore } from "../shared/calendar_days";
 
@@ -51,13 +51,29 @@ export function coresNotSeenWords(recording: SavedRecordingOnTheWire): string | 
   return seen === "as_each_run_began_and_ended" ? "no processor core rows: this system tells only the core each run began and ended on" : null;
 }
 
-/** Says that `recording` counts what the graphics card does in each pass; `null` for one that does not. */
+/** Says what `recording` counts of what the graphics card does; `null` for one that counts none of it. */
 export function countsGraphicsWorkWords(recording: SavedRecordingOnTheWire): string | null {
-  return recording.counts_graphics_work === true ? "card's work counted" : null;
+  if (recording.counts_graphics_work !== true) return null;
+  return ["card's work counted", recording.counts_each_mesh === true ? "mesh by mesh" : null, recording.counts_shader_numbers === true ? "with its shaders' numbers" : null].filter((words) => words !== null).join(" ");
 }
 
-/** The notice when a recording was asked to count what the graphics card does, and does not. */
-export const COUNTS_NOTHING_THOUGH_ASKED = { lead: "It records without counting the card's work:", words: "the card can't count it, or no project has started on the card yet." } as const;
+/** Whether `counts` asks for anything to be counted. */
+export function countsAnything({ counts_graphics_work, counts_each_mesh, counts_shader_numbers }: WhatARecordingCounts): boolean {
+  return counts_graphics_work === true || counts_each_mesh === true || counts_shader_numbers === true;
+}
+
+/** The notice when `recording` does not count all that `asked` has it count; `null` for one that does. */
+export function countsLessThanAskedWords(asked: WhatARecordingCounts, recording: SavedRecordingOnTheWire): { lead: string; words: string } | null {
+  if (!countsAnything(asked)) return null;
+  if (recording.counts_graphics_work !== true) return { lead: "It records without counting the card's work:", words: "the card can't count it, or no project has started on the card yet." };
+  if (asked.counts_shader_numbers === true && recording.counts_shader_numbers !== true) return { lead: "It records without its shaders' numbers:", words: "the card's pixel shaders can't write them down." };
+  return null;
+}
+
+/** An installed package as a recording was made with it, as "0.9.2, commit 1a2b3c4 with changes, from /home/sam/nodes". */
+export function packageWords({ version, commit, changed_since_its_commit: isChanged, folder }: PackageOfARecording): string {
+  return [version, commit == null ? null : `commit ${commit.slice(0, 7)}${isChanged === true ? " with changes" : ""}`, folder == null ? null : `from ${folder}`].filter((words) => words !== null).join(", ");
+}
 
 /** The time a recording under way has run, as "0:07" or "12:40". */
 export function elapsedWords(milliseconds: number): string {
@@ -128,4 +144,20 @@ export function roomTheRecordingsTakeWords({ recordings, limits }: ListRecording
 /** What happens to the recordings past the room they may take, and where they are. */
 export function whatBecomesOfTheRecordingsWords({ limits }: ListRecordingsToolResult): string {
   return `Past ${byteLengthInWords(Number(limits.most_bytes_in_all))} the oldest ones not kept are deleted. Stored on this computer, outside your projects.`;
+}
+
+const upToTwoDecimals = new Intl.NumberFormat("en-US", { maximumFractionDigits: 2 });
+
+/** What `recording` is of and was made on, by what each is; `null` for one the runtime does not say. */
+export function whatItWasMadeOf({ project_name, comp_name, beat, runtime_version, graphics_device, ended }: SavedRecordingOnTheWire): Record<string, string | null> {
+  return {
+    Project: project_name,
+    Comp: comp_name,
+    Beat: beat == null ? null : `${upToTwoDecimals.format(beat.frames / beat.per_seconds)} ticks a second`,
+    Runtime: runtime_version,
+    "Graphics card": graphics_device?.name ?? null,
+    Driver: graphics_device?.driver ?? null,
+    "Card clock": rangeOfTheCardWords(ended?.graphics_card?.clock_mhz, "MHz"),
+    Temperature: rangeOfTheCardWords(ended?.graphics_card?.temperature_celsius, "°C"),
+  };
 }
