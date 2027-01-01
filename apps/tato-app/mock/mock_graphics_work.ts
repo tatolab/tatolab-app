@@ -62,7 +62,7 @@ export function mockGraphicsWorkOf(name: string, drawScale: number): WorkOfAGrap
       picture_width: itsWidth,
       picture_height: itsHeight,
       vertices: triangles * 3,
-      vertex_shader_runs: Math.round(triangles * 1.4),
+      vertex_shader_runs: Math.max(3, Math.round(triangles * 1.4)),
       triangles,
       triangles_after_clipping: Math.round(triangles * shareInThePicture),
       pixel_shader_runs: Math.round(itsWidth * itsHeight * runsForEachPixel),
