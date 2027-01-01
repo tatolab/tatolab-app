@@ -11,9 +11,9 @@ export function listExternalControls(projectDirectory: string): Effect.Effect<Li
   return RuntimeControl.use((runtimeControl) => runtimeControl.call("list_external_controls", { project_directory: projectDirectory }));
 }
 
-/** The control a person moves within the half minute the runtime's `learn_external_control` waits by itself. */
-export function learnExternalControl(): Effect.Effect<LearnExternalControlToolResult, RuntimeControlFailure, RuntimeControl> {
-  return RuntimeControl.use((runtimeControl) => runtimeControl.call("learn_external_control", {}));
+/** The control a person moves for the project in `projectDirectory` within the half minute the runtime's `learn_external_control` waits by itself. */
+export function learnExternalControl(projectDirectory: string): Effect.Effect<LearnExternalControlToolResult, RuntimeControlFailure, RuntimeControl> {
+  return RuntimeControl.use((runtimeControl) => runtimeControl.call("learn_external_control", { project_directory: projectDirectory }));
 }
 
 /** The external controls of the project in `projectDirectory` changed as `change` says, a binding as one transaction recorded under `author`. */

@@ -56,7 +56,7 @@ test("the open project's controls are listed, learned and changed through the ru
   const author = { kind: sharedState.thePersonEditingInStudio.kind, name: sharedState.thePersonEditingInStudio.name };
   expect(sharedState.localApiControlOperationCallsReceived().filter(([method]) => method.includes("external_control") || method === "set_osc_listening")).toEqual([
     ["list_external_controls", { project_directory: projectFolder }],
-    ["learn_external_control", {}],
+    ["learn_external_control", { project_directory: projectFolder }],
     ["set_external_control_binding", { project_directory: projectFolder, ...A_BINDING, author }],
     ["remove_external_control_binding", { project_directory: projectFolder, binding: saved.binding.binding, author }],
     ["set_osc_listening", { listening: true, port: 9000, from_other_machines: false }],
