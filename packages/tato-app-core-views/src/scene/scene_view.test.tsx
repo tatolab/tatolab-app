@@ -1,4 +1,4 @@
-import type { TatoAppViewConnection } from "@tatolab/tato-app-view-sdk";
+import type { TatoAppViewConnection, ViewSettings } from "@tatolab/tato-app-view-sdk";
 import { aGraphLink, aGraphNode, aGraphPort, aCompGraph } from "@tatolab/tato-app-view-sdk/comp_graph_builders";
 import type { CompGraph, CompGraphAction, CompGraphReading, CompInputValuesReading, PendingChange, ProjectBeforeAChangeReading, StudioSelection } from "@tatolab/tato-app-view-sdk/studio_readings";
 import { act } from "react";
@@ -95,7 +95,7 @@ function theGraph(reports: { picked?: PickReported; shown?: PrimShown; cubeTrans
 }
 
 /** The Scene view mounted on a connection the test drives: the graph it reads, the selection, and what it sends. */
-function theSceneViewMounted(graph: CompGraph, selection: StudioSelection = { kind: "nothing" }, { areCommitsHeld = false, pendingChanges = [] }: { areCommitsHeld?: boolean; pendingChanges?: readonly PendingChange[] } = {}) {
+function theSceneViewMounted(graph: CompGraph, selection: StudioSelection = { kind: "nothing" }, { areCommitsHeld = false, pendingChanges = [], settings = null }: { areCommitsHeld?: boolean; pendingChanges?: readonly PendingChange[]; settings?: ViewSettings } = {}) {
   const commitsHeld: (() => void)[] = [];
   const transactions: { operations: readonly CompGraphAction[]; mode: string; ends_with_the_view: boolean }[] = [];
   const selected: StudioSelection[] = [];
@@ -106,6 +106,7 @@ function theSceneViewMounted(graph: CompGraph, selection: StudioSelection = { ki
   let showTheProjectBefore: (reading: ProjectBeforeAChangeReading) => void = () => undefined;
   const beforeWatched: string[] = [];
   const portViewerTargets: unknown[] = [];
+  const settingsRemembered: unknown[] = [];
   const portViewerOpenings: ((event: { kind: "ended"; because: string; recovery: "shows_once_the_node_runs" }) => void)[] = [];
   const methods: Partial<Record<keyof TatoAppViewConnection, unknown>> = {
     watchActiveCompTab: (listener: (tab: unknown) => void) => (listener({ comp: "main", project_name: "room", display_name: "Main" }), () => undefined),
@@ -149,6 +150,11 @@ function theSceneViewMounted(graph: CompGraph, selection: StudioSelection = { ki
       showTheInputValues = listener;
       return () => (showTheInputValues = () => undefined);
     },
+    watchSettings: (listener: (settings: ViewSettings) => void) => (listener(settings), () => undefined),
+    rememberSettings: (next: ViewSettings) => {
+      settingsRemembered.push(next);
+      return Promise.resolve({ kind: "done" });
+    },
     select: (selection: StudioSelection) => {
       selected.push(selection);
       return Promise.resolve({ kind: "done" });
@@ -178,6 +184,7 @@ function theSceneViewMounted(graph: CompGraph, selection: StudioSelection = { ki
     showTheSelection: (next: StudioSelection) => act(() => showTheSelection(next)),
     portViewerOpenings,
     portViewerTargets,
+    settingsRemembered,
     beforeWatched,
     showTheTransactions: (changes: readonly PendingChange[]) => act(() => showTheTransactions(changes)),
     showTheProjectBefore: (reading: ProjectBeforeAChangeReading) => act(() => showTheProjectBefore(reading)),
@@ -695,4 +702,57 @@ test("chooses the camera the Scene Render's own picture is seen through, and add
     { operation: "connect", source: { node: "shot-id", port: "stage" }, target: { node: "placed", port: "scene" } },
   ]);
   expect(view.selected.at(-1)).toEqual({ kind: "node", comp: "main", node: "camera" });
+});
+
+/** `graph` with a Scene Render that draws the grid and the outlines into its scene, and its own picture. */
+function drawnByANewerSceneRender(graph: CompGraph): CompGraph {
+  const inputs = ["view_ground_grid", "view_outlines", "view_through_camera", "view_pixels_per_point"].map((name) => aGraphPort(name));
+  return { ...graph, nodes: graph.nodes.map((node) => (node.name === "draw" ? { ...node, ports: { inputs: [...node.ports.inputs, ...inputs], outputs: [...node.ports.outputs, aGraphPort("render")] } } : node)) };
+}
+
+const pressTheButton = (button: string) => act(async () => (document.querySelector<HTMLElement>(button)?.click(), await Promise.resolve()));
+
+test("has the Scene Render draw the grid and the outlines in the scene, hides the grid at its button, and remembers that it is hidden", async () => {
+  const view = theSceneViewMounted(drawnByANewerSceneRender(theGraph({ cameras: CAMERAS })));
+  await view.settle();
+  expect(lastLive(view, "view_ground_grid")).toBe(true);
+  expect(lastLive(view, "view_outlines")).toBe(true);
+  expect(lastLive(view, "view_pixels_per_point")).toBe(1);
+  expect(document.querySelector("[data-scene-camera]")).toBeNull();
+
+  await pressTheButton("[data-scene-ground-grid-button]");
+  await view.settle();
+  expect(lastLive(view, "view_ground_grid")).toBe(false);
+  expect(lastLive(view, "view_outlines")).toBe(true);
+  expect(view.settingsRemembered).toEqual([{ ground_grid: false, rendered_picture: true }]);
+
+  await chooseOfTheCameras(`[data-scene-look-through="${SHOT.path}"]`);
+  await view.settle();
+  expect(lastLive(view, "view_through_camera")).toBe(SHOT.path);
+});
+
+test("shows what the Scene Render's camera sees until its button hides it, and keeps it hidden where it was left so", async () => {
+  const graph = drawnByANewerSceneRender(theGraph());
+  const rendered = { comp: "main", node_id: "draw-id", port: "render" };
+  const view = theSceneViewMounted(graph);
+  await view.settle();
+  expect(view.portViewerTargets).toContainEqual(rendered);
+  expect(document.querySelector("[data-scene-rendered-picture]")).not.toBeNull();
+  await pressTheButton("[data-scene-rendered-picture-button]");
+  expect(document.querySelector("[data-scene-rendered-picture]")).toBeNull();
+  expect(view.settingsRemembered).toEqual([{ ground_grid: true, rendered_picture: false }]);
+  view.unmount();
+
+  const later = theSceneViewMounted(graph, undefined, { settings: { ground_grid: false, rendered_picture: false } });
+  await later.settle();
+  expect(later.portViewerTargets).not.toContainEqual(rendered);
+  expect(lastLive(later, "view_ground_grid")).toBe(false);
+});
+
+test("asks a Scene Render that can't draw the grid or the outlines for neither, and draws the outlines itself", async () => {
+  const view = theSceneViewMounted(theGraph({ cameras: CAMERAS }));
+  await view.settle();
+  expect(liveSets(view.transactions).some(([input]) => input === "view_ground_grid" || input === "view_outlines")).toBe(false);
+  expect(document.querySelectorAll("[data-scene-camera]")).toHaveLength(2);
+  expect(document.querySelector("[data-scene-ground-grid-button], [data-scene-rendered-picture-button]")).toBeNull();
 });
