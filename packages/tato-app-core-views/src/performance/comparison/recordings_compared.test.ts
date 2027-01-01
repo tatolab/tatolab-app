@@ -23,6 +23,7 @@ const COMPARED: PerformanceRecordingsCompared = {
   ],
   more_times: false,
   input_values: { that_differ: [{ node: "Render", input: "draw_scale", a: "1", b: "0.67" }, { node: "Render", input: "look", a: '"warm"', b: null }], nodes_only_in_a: ["=Grain"], nodes_only_in_b: [], more: false },
+  packages_that_differ: [],
 };
 
 const recording = (name: string, more: Partial<SavedRecordingOnTheWire> = {}): SavedRecordingOnTheWire => ({
@@ -95,6 +96,21 @@ test("what differs lists the inputs, the nodes and what the recordings were made
     ["Graphics clock", "1,700 to 1,900 MHz", "1,905 MHz"],
   ]);
   expect(thatAreTheSame.map(({ what }) => what)).toEqual(["Project", "Comp", "Runtime", "Graphics card", "Driver", "Length"]);
+});
+
+test("the packages that differ are told by version, commit and folder, and those only one was made with", () => {
+  const recordings = { a: recording("Before"), b: recording("After") };
+  const packages_that_differ = [
+    { name: "tatolab-scene", a: { name: "tatolab-scene", version: "0.67.9" }, b: { name: "tatolab-scene", version: "0.68.2", commit: "9c41e07b2f6d", changed_since_its_commit: true, folder: "/home/sam/scene" } },
+    { name: "grain", a: { name: "grain", version: "1.0.0", commit: "1a2b3c4d5e" }, b: null },
+  ];
+  expect(whatDiffersBetween(recordings, { ...COMPARED, input_values: null, packages_that_differ }).thatDiffer).toEqual([
+    { what: "tatolab-scene", a: "0.67.9", b: "0.68.2, commit 9c41e07 with changes, from /home/sam/scene" },
+    { what: "grain", a: "1.0.0, commit 1a2b3c4", b: "no node of it" },
+  ]);
+  const turned = withTheSidesSwapped({ ...COMPARED, packages_that_differ });
+  expect(turned.packages_that_differ?.map(({ name, a, b }) => [name, a?.version, b?.version])).toEqual([["tatolab-scene", "0.68.2", "0.67.9"], ["grain", undefined, "1.0.0"]]);
+  expect(withTheSidesSwapped({ ...COMPARED, packages_that_differ: null }).packages_that_differ).toBeNull();
 });
 
 test("the beat differs where only the project's rate changed, and events lost in only one that says", () => {

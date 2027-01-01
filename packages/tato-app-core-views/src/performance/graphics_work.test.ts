@@ -22,3 +22,14 @@ test("a pass that traces rays says how many, in a recording that counts", () => 
   const counts = countsAnyOfThemHas([traced]);
   expect(counts.map((count) => [count.heading, wordsOfTheCount(count, traced), count.isInEveryRecording ?? false])).toEqual([["Rays traced", "1,555,200", false]]);
 });
+
+test("a pass that traces rays says how the structure they go through is made up", () => {
+  const traced = { ...COMPUTING_MADE_UP, dispatches: null, workgroups: null, compute_shader_runs: null, bytes_uploaded: null, structure_triangles: 1_860_000, structure_placings: 412, structure_bytes: 118_400_000, structure_boxes_around_a_point: 2.84, structure_boxes_met_by_a_ray: 31.6 };
+  expect(countsAnyOfThemHas([traced]).map((count) => [count.heading, wordsOfTheCount(count, traced)])).toEqual([
+    ["Structure triangles", "1,860,000"],
+    ["Structure placings", "412"],
+    ["Structure size", "118 MB"],
+    ["Boxes at a point", "2.84"],
+    ["Boxes met by a ray", "31.60"],
+  ]);
+});

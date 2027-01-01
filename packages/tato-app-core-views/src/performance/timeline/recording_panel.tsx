@@ -77,7 +77,7 @@ function PartHeld<What>({ reading, whatItIs, children }: { reading: PerformanceR
 function NotCounted({ what, choice }: { what: string; choice: string }) {
   return (
     <p className="border-t border-studio-area-header-line px-3 py-2.5 text-2xs text-fg-3" data-recording-not-counted="">
-      This recording counted no {what}. The next one does with “{choice}” ticked beside Record.
+      This recording did not count {what}. The next one does with “{choice}” ticked beside Record.
     </p>
   );
 }
@@ -173,7 +173,7 @@ export function RecordingPanel({
               {(read) => <MeshesTable meshes={read} />}
             </PartHeld>
           ) : (
-            <NotCounted what="mesh by itself" choice="Mesh by mesh too" />
+            <NotCounted what="mesh by mesh" choice="Mesh by mesh too" />
           ))}
         {tab === "shader_numbers" &&
           (counts.counts_shader_numbers === true ? (
@@ -181,7 +181,7 @@ export function RecordingPanel({
               {(read) => <ShaderNumbersTable numbers={read} />}
             </PartHeld>
           ) : (
-            <NotCounted what="numbers its shaders tell" choice="Numbers its shaders tell too" />
+            <NotCounted what="the numbers its shaders tell" choice="Numbers its shaders tell too" />
           ))}
         {tab === "late_pictures" && (
           <PartHeld reading={latePictures} whatItIs="The late pictures">

@@ -131,6 +131,7 @@ test("two recordings are compared, a side the runtime leaves out as null", async
       times: [{ name: "Scene Render", kind: "node", node: "Scene Render", a: times, b: times, median_lasted_ns_difference: 0, ninety_ninth_lasted_ns_difference: 0 }, { name: "Bloom", kind: "graphics_passes", inside_of: 0, b: { ...times, median_graphics_work: TWO_DRAWS, median_pixel_shader_runs_for_each_million_pixels: 965, graphics_work_in_all: TWO_DRAWS } }],
       more_times: false,
       input_values: { that_differ: [{ node: "Scene Render", input: "draw_scale", b: "0.67" }], nodes_only_in_a: [], nodes_only_in_b: ["Bloom"], more: false },
+      packages_that_differ: [{ name: "grain", b: { name: "grain", version: "1.0.0" } }],
     });
   });
   cleanUps.push(() => localApi.close());
@@ -146,6 +147,7 @@ test("two recordings are compared, a side the runtime leaves out as null", async
       ],
       more_times: false,
       input_values: { that_differ: [{ node: "Scene Render", input: "draw_scale", a: null, b: "0.67" }], nodes_only_in_a: [], nodes_only_in_b: ["Bloom"], more: false },
+      packages_that_differ: [{ name: "grain", b: { name: "grain", version: "1.0.0" } }],
     },
   });
 });

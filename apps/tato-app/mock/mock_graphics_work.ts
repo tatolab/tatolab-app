@@ -51,6 +51,9 @@ const PASSES_THAT_DRAW: Record<string, PassThatDraws> = {
 };
 
 /** How many times each pass that computes goes over the picture. */
+/** How what the reflections trace rays through is made up. */
+const STRUCTURE_OF_THE_STREET = { structure_triangles: 1_860_000, structure_placings: 412, structure_bytes: 118_400_000, structure_boxes_around_a_point: 2.84, structure_boxes_met_by_a_ray: 31.6 };
+
 const PASSES_THAT_COMPUTE: Record<string, number> = { Reflections: 0.25, "Ambient occlusion": 0.5, Lighting: 1, Bloom: 1.33 };
 
 /** What the card did in the pass `name` with the scene drawn at `drawScale`; `null` for one that is no pass. */
@@ -78,7 +81,7 @@ export function mockGraphicsWorkOf(name: string, drawScale: number): WorkOfAGrap
   const timesOverThePicture = PASSES_THAT_COMPUTE[name];
   if (timesOverThePicture === undefined) return null;
   const workgroups = Math.ceil((width * height * timesOverThePicture) / 64);
-  return { ...COUNTED_NOTHING, dispatches: name === "Bloom" ? 6 : 1, workgroups, compute_shader_runs: workgroups * 64, rays_traced: name === "Reflections" ? workgroups * 48 : null };
+  return { ...COUNTED_NOTHING, dispatches: name === "Bloom" ? 6 : 1, workgroups, compute_shader_runs: workgroups * 64, ...(name === "Reflections" ? { rays_traced: workgroups * 48, ...STRUCTURE_OF_THE_STREET } : {}) };
 }
 
 /** What `times` passes that each did `work` uploaded in all, which is all the mock's passes do now and then. */

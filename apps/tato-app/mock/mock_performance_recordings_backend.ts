@@ -1,7 +1,7 @@
 // The mock runtime's performance recordings: six saved ones at the sizes a real comp's come to, and
 // those the window starts, which grow while they are under way and end as the runtime's do.
 
-import type { PackageOfARecording, SavedRecordingOnTheWire, WhatARecordingCounts } from "@tatolab/tato-app-view-sdk/studio_readings";
+import type { PackageOfARecording, PackageThatDiffers, SavedRecordingOnTheWire, WhatARecordingCounts } from "@tatolab/tato-app-view-sdk/studio_readings";
 import type { ListRecordingsToolResult, PerformanceRecordingChange } from "../src/shared/tatolab_backend_contract";
 import type { TatolabBackend } from "../src/renderer/backend/tatolab_backend";
 import type { MockPerformanceRecordingsScenario } from "./mock_performance_recordings_scenarios";
@@ -34,6 +34,13 @@ const MOCK_PACKAGES_BEFORE: PackageOfARecording[] = [
   { name: "core-nodes", version: "0.68.2" },
   { name: "tatolab-scene", version: "0.67.9" },
 ];
+
+/** The packages `a` and `b` were not both made with alike; `null` when one of them does not say. */
+function packagesTold(a: SavedRecordingOnTheWire | undefined, b: SavedRecordingOnTheWire | undefined): PackageThatDiffers[] | null {
+  if (a?.packages == null || b?.packages == null) return null;
+  const ofB = b.packages;
+  return a.packages.map((made) => ({ name: made.name, a: made, b: ofB.find(({ name }) => name === made.name) ?? null })).filter((both) => JSON.stringify(both.a) !== JSON.stringify(both.b));
+}
 
 type WhyItEnded = NonNullable<SavedRecordingOnTheWire["ended"]>["because"];
 
@@ -94,6 +101,7 @@ type PerformanceRecordingCommands = Pick<
 export function mockPerformanceRecordingsBackendOf(simulation: MockTatolabSimulation, scenario: MockPerformanceRecordingsScenario): PerformanceRecordingCommands {
   const listeners = new Set<() => void>();
   let recordings = scenario === "none" ? [] : savedRecordings(Date.now());
+  const listedAs = (id: string): SavedRecordingOnTheWire | undefined => recordings.find((recording) => recording.recording_id === id);
   let recordingsStarted = 0;
 
   const start = (beganAtMs: number, counts: WhatARecordingCounts = {}): void => {
@@ -123,7 +131,7 @@ export function mockPerformanceRecordingsBackendOf(simulation: MockTatolabSimula
   const markersAddedById = new Map<string, MockMarker[]>();
   const contentsById = new Map<string, MockPerformanceRecordingContents>();
   const contentsOf = (id: string): MockPerformanceRecordingContents => {
-    const ended = recordings.find((recording) => recording.recording_id === id)?.ended;
+    const ended = listedAs(id)?.ended;
     if (ended === undefined) throw `no saved recording is named \`${id}\``;
     const contents = contentsById.get(id) ?? mockPerformanceRecordingContentsOf(Number(ended.recorded_for_ms), Number(ended.events?.lost ?? 0), markersAddedById.get(id) ?? [], id === DRAWN_IN_FULL, recordings.some((recording) => recording.recording_id === id && recording.counts_graphics_work === true));
     contentsById.set(id, contents);
@@ -206,14 +214,14 @@ export function mockPerformanceRecordingsBackendOf(simulation: MockTatolabSimula
       await sleep(MOCK_COMMAND_LATENCY_MILLISECONDS);
       refuseUnlessTheRuntimeRecords();
       contentsOf(id);
-      if (recordings.find((recording) => recording.recording_id === id)?.counts_each_mesh !== true) throw `the recording \`${id}\` counted no mesh by itself`;
+      if (listedAs(id)?.counts_each_mesh !== true) throw `the recording \`${id}\` counted no mesh by itself`;
       return MOCK_MESHES_COUNTED;
     },
     readTheShaderNumbersOfAPerformanceRecording: async (id) => {
       await sleep(MOCK_COMMAND_LATENCY_MILLISECONDS);
       refuseUnlessTheRuntimeRecords();
       contentsOf(id);
-      if (recordings.find((recording) => recording.recording_id === id)?.counts_shader_numbers !== true) throw `the recording \`${id}\` counted no number a shader tells`;
+      if (listedAs(id)?.counts_shader_numbers !== true) throw `the recording \`${id}\` counted no number a shader tells`;
       return MOCK_SHADER_NUMBERS_TOLD;
     },
     findABlockOfAPerformanceRecording: async (recording, search) => {
@@ -224,8 +232,8 @@ export function mockPerformanceRecordingsBackendOf(simulation: MockTatolabSimula
     compareTwoPerformanceRecordings: async (a, b) => {
       await sleep(MOCK_COMMAND_LATENCY_MILLISECONDS);
       refuseUnlessTheRuntimeRecords();
-      const side = (id: string) => ({ contents: contentsOf(id), lastedNs: Number(recordings.find((recording) => recording.recording_id === id)?.ended?.recorded_for_ms ?? 0) * 1e6, drawScale: id === DRAWN_IN_FULL ? 1 : 0.67 });
-      return mockRecordingsCompared(side(a), side(b));
+      const side = (id: string) => ({ contents: contentsOf(id), lastedNs: Number(listedAs(id)?.ended?.recorded_for_ms ?? 0) * 1e6, drawScale: id === DRAWN_IN_FULL ? 1 : 0.67 });
+      return { ...mockRecordingsCompared(side(a), side(b)), packages_that_differ: packagesTold(listedAs(a), listedAs(b)) };
     },
     exportATableComparingPerformanceRecordings: async (_table, suggestedName) => {
       await sleep(MOCK_COMMAND_LATENCY_MILLISECONDS);
