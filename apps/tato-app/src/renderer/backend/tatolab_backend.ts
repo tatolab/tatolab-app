@@ -41,6 +41,9 @@ import type {
   LearnExternalControlToolResult,
   ListColorSpacesToolResult,
   ListExternalControlsToolResult,
+  KeyOfAKeyboard,
+  RemoteEventsAsked,
+  SetRemoteEventsToolResult,
   ProjectAssetListing,
   ProjectAssetsImported,
   AssetPreviewPicture,
@@ -192,10 +195,14 @@ export interface TatolabBackend {
   listColorSpacesOfTheOpenProject(): Promise<ListColorSpacesToolResult>;
   /** The MIDI devices connected, whether the runtime listens for OSC messages, and the bindings of this studio window's project, as the runtime's `list_external_controls` lists them; rejects in the runtime's own words. */
   listExternalControlsOfTheOpenProject(): Promise<ListExternalControlsToolResult>;
-  /** The MIDI or OSC control a person moves next, as the runtime's `learn_external_control` answers it; rejects in the runtime's own words where none can be heard. */
+  /** The key a person presses, the control they move or the event another program sends next, as the runtime's `learn_external_control` answers it; rejects in the runtime's own words. */
   learnAnExternalControl(): Promise<LearnExternalControlToolResult>;
   /** Changes the controls of this studio window's project as `change` says, a binding by the person editing; rejects in the runtime's own words. */
   changeTheExternalControlsOfTheOpenProject(change: ExternalControlsChange): Promise<void>;
+  /** Tells this window's project that `key` was pressed, `position` 1, or let go, 0; rejects in words while the project is not loaded. */
+  reportAKeyToTheOpenProject(key: KeyOfAKeyboard, position: 0 | 1): Promise<void>;
+  /** Takes or refuses the events other programs send this studio window's project as `asked`, answering the token they send with each; rejects in the runtime's own words, as for a port another program holds. */
+  setRemoteEventsOfTheOpenProject(asked: RemoteEventsAsked): Promise<SetRemoteEventsToolResult>;
   /** Ask the person for an OpenColorIO setup file in the desktop's open dialog, opened at the window's project folder, answering it by its `/`-separated path inside the project; `null` when they cancel, rejecting in Studio's words for a file outside the project. */
   chooseOcioFileOfTheOpenProject(): Promise<string | null>;
   /** The window's project taking its color from the OpenColorIO setup `ocio` names, by the person editing, one edit Undo takes back; `null` takes OCIO's ACES studio setup again. Rejects in the runtime's own words. */

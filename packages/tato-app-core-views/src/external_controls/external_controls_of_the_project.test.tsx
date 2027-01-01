@@ -10,6 +10,8 @@ import type {
   ExternalControlsReading,
   ListExternalControlsToolResult,
   OpenProjectReading,
+  RemoteEventsAsked,
+  RemoteEventsSetting,
 } from "@tatolab/tato-app-view-sdk/studio_readings";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
@@ -33,6 +35,8 @@ const EXPOSURE_ON_THE_KNOB: ExternalControlBindingListed = {
 };
 const CONTROLLER_CONNECTED: ListExternalControlsToolResult = { midi_devices: [{ name: "nanoKONTROL2", sends: true, takes: true }], osc: { listening: false, port: 9000, from_other_machines: false }, bindings: [] };
 
+const THE_TOKEN = "5b0f8a1c2d3e4f50";
+
 const mountedRoots: Root[] = [];
 
 afterEach(() => {
@@ -48,6 +52,7 @@ function answering<Shape>(fields: Record<string, unknown>): Shape {
 /** Perform drawn over a project with one input, `exposure`, whose controls are `listing`, and every change it asks for. */
 async function performOver(listing: ListExternalControlsToolResult, changeAnswer: Record<string, unknown> = { kind: "done" }) {
   const changes: ExternalControlsChange[] = [];
+  const remoteEventsAsked: RemoteEventsAsked[] = [];
   const learns: ((learning: ExternalControlLearning) => void)[] = [];
   const port = aGraphPort("value", { pin_type: { type: "float" }, flow: "value", value: 1, value_comes_from: "saved" });
   const graph: CompGraphReading = {
@@ -64,6 +69,7 @@ async function performOver(listing: ListExternalControlsToolResult, changeAnswer
     listExternalControlsInTheProject: async (): Promise<ExternalControlsReading> => ({ kind: "listed", listing: listed.now }),
     learnAnExternalControl: () => new Promise<ExternalControlLearning>((resolve) => learns.push(resolve)),
     changeTheExternalControlsOfTheProject: async (_folder: string, change: ExternalControlsChange) => (changes.push(change), changeAnswer),
+    setRemoteEventsOfTheProject: async (_folder: string, asked: RemoteEventsAsked): Promise<RemoteEventsSetting> => (remoteEventsAsked.push(asked), { kind: "set", set: { remote_events: { taking: asked.taking, port: 9020, from_other_machines: false }, token: THE_TOKEN } }),
   };
   const listed = { now: listing };
   const connection: TatoAppViewConnection = new Proxy(Object.create(null), { get: (_target, property) => Reflect.get(answers, property) ?? (() => () => undefined) });
@@ -73,9 +79,21 @@ async function performOver(listing: ListExternalControlsToolResult, changeAnswer
   mountedRoots.push(root);
   await act(async () => root.render(<ControlsView connection={connection} />));
   const press = (selector: string) => act(async () => document.querySelector<HTMLElement>(selector)?.click());
+  const typeIn = async (fieldId: string, words: string) => {
+    const field = holder.querySelector<HTMLInputElement>(`[id='${fieldId}']`);
+    await act(async () => {
+      if (field === null) return;
+      field.focus();
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set?.call(field, words);
+      field.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    await act(async () => field?.blur());
+  };
   return {
     holder,
     changes,
+    remoteEventsAsked,
+    typeIn,
     listed,
     press,
     rightClickTheInput: () => act(async () => holder.querySelector("[data-graph-input]")?.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true }))),
@@ -107,15 +125,37 @@ test("a learn canceled binds nothing when a control moves later, and one nothing
   await perform.press("[data-learn-a-control]");
   await perform.moveTheControl({ kind: "learned", learned: { acted_as_a_button: false } });
   expect(perform.changes).toEqual([]);
-  expect(perform.holder.textContent).toContain("no control was moved within half a minute");
+  expect(perform.holder.textContent).toContain("no key was pressed and no control moved within half a minute");
 });
 
-test("with no controller and OSC off, the menu learns nothing and says what to do", async () => {
+test("with no controller and OSC off, a key is learned from the menu, and Escape leaves the learn", async () => {
   const perform = await performOver({ ...CONTROLLER_CONNECTED, midi_devices: [] });
+  const jumpKey = { kind: "key", code: "Space", shift: true } as const;
   await perform.rightClickTheInput();
   await perform.press("[data-learn-a-control]");
-  expect(document.querySelector("[data-learn-a-control]")).not.toBeNull();
+  expect(document.activeElement?.matches("[data-stop-learning]")).toBe(true);
+  await perform.moveTheControl({ kind: "learned", learned: { control: jumpKey, acted_as_a_button: true } });
+  expect(perform.changes).toEqual([{ kind: "set_binding", binding: { control: jumpKey, target: { kind: "input", node: "g1", input: "value" }, behavior: "toggle" } }]);
+
+  await perform.rightClickTheInput();
+  await perform.press("[data-learn-a-control]");
+  await act(async () => document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" })));
   expect(perform.holder.querySelector("[data-learning-a-control]")).toBeNull();
+});
+
+test("events from other programs are turned on with the port typed before, and the token is copied, never shown", async () => {
+  const perform = await performOver({ ...CONTROLLER_CONNECTED, remote_events: { taking: false, port: 9010, from_other_machines: false } });
+  await perform.press("[data-perform-controls-toggle]");
+  expect(perform.holder.querySelector("[data-copy-the-token]")).toBeNull();
+  await perform.typeIn("remote-events-port", "9020");
+  expect(perform.remoteEventsAsked).toEqual([]);
+  perform.listed.now = { ...CONTROLLER_CONNECTED, remote_events: { taking: true, port: 9020, from_other_machines: false } };
+  await perform.press("[data-remote-events]");
+  const copied = vi.spyOn(navigator.clipboard, "writeText").mockResolvedValue();
+  await perform.press("[data-replace-the-token]");
+  expect(perform.remoteEventsAsked).toEqual([{ taking: true, port: 9020 }, { taking: true, replace_token: true }]);
+  expect(copied).toHaveBeenCalledWith(THE_TOKEN);
+  expect(perform.holder.textContent).not.toContain(THE_TOKEN);
 });
 
 test("the list shows each control and what it moves, and removing one or turning on OSC asks the runtime, a refusal in its words", async () => {
@@ -134,13 +174,9 @@ test("the list shows each control and what it moves, and removing one or turning
   expect(perform.holder.textContent).toContain("set_osc_listening failed: port 9000 is taken");
 });
 
-test("a controller plugged in later can be learned from the menu, and the shown list follows it by itself", async () => {
+test("the shown list follows a controller plugged in or out by itself", async () => {
   const perform = await performOver({ ...CONTROLLER_CONNECTED, midi_devices: [] });
   perform.listed.now = CONTROLLER_CONNECTED;
-  await perform.rightClickTheInput();
-  await perform.press("[data-learn-a-control]");
-  expect(perform.holder.querySelector("[data-learning-a-control]")).not.toBeNull();
-
   vi.useFakeTimers();
   try {
     await perform.press("[data-perform-controls-toggle]");
@@ -165,14 +201,7 @@ test.each([["follow", "toggle"], ["hold", "hold"]] as const)("a press learned fo
 test("the OSC port can be changed while OSC is off, so a taken one is no dead end", async () => {
   const perform = await performOver(CONTROLLER_CONNECTED);
   await perform.press("[data-perform-controls-toggle]");
-  const port = perform.holder.querySelector<HTMLInputElement>("[id='osc-port']");
   expect(perform.holder.querySelector("[data-osc-from-other-computers]")).toBeNull();
-  await act(async () => {
-    if (port === null) return;
-    port.focus();
-    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set?.call(port, "9100");
-    port.dispatchEvent(new Event("input", { bubbles: true }));
-  });
-  await act(async () => port?.blur());
+  await perform.typeIn("osc-port", "9100");
   expect(perform.changes).toEqual([{ kind: "set_osc_listening", listening: false, port: 9100, from_other_machines: false }]);
 });

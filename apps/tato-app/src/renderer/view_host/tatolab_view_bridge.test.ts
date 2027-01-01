@@ -239,6 +239,8 @@ describe("a view's connection to Studio, through the one bridge every view is se
       kind: "refused",
       because: "set_osc_listening failed: port 9000 is taken",
     });
+    expect(await connection.setRemoteEventsOfTheProject("/set", { taking: true })).toEqual({ kind: "set", set: { remote_events: { taking: true, port: 9010, from_other_machines: false }, token: "a-token" } });
+    expect(await connection.setRemoteEventsOfTheProject("/set", { taking: true, port: 80 })).toEqual({ kind: "not_set", because: "port 80 is taken" });
   });
 
   it("starts, changes and exports a performance recording as asked, a refusal in Studio's or the runtime's words", async () => {

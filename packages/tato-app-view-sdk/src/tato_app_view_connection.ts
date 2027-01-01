@@ -35,6 +35,8 @@ import type {
   ExternalControlLearning,
   ExternalControlsChange,
   ExternalControlsReading,
+  RemoteEventsAsked,
+  RemoteEventsSetting,
   PerformanceRecordingChange,
   PerformanceRecordingExporting,
   PerformanceRecordingBlock,
@@ -237,10 +239,12 @@ export interface TatoAppViewConnection {
   listColorSpacesInTheProject(projectFolder: string): Promise<ColorSpacesReading>;
   /** The MIDI devices connected, whether the runtime listens for OSC messages, and which control moves which input of the project in `projectFolder`, or why they were not listed. */
   listExternalControlsInTheProject(projectFolder: string): Promise<ExternalControlsReading>;
-  /** Wait for a person to move a MIDI control or send an OSC message, and answer which, its `control` null once half a minute passed; refused where neither can be heard, and for a view a project brings. */
+  /** Wait for a person to press a key, move a MIDI control or send an OSC message, or another program to send an event, and answer which, its `control` null once half a minute passed; refused for a view a project brings. */
   learnAnExternalControl(): Promise<ExternalControlLearning>;
   /** Save or remove a binding of a control to an input of the project in `projectFolder`, as one change under undo, or turn listening for OSC messages on or off; refused in the runtime's own words, and for a view a project brings. */
   changeTheExternalControlsOfTheProject(projectFolder: string, change: ExternalControlsChange): Promise<ViewAskDone>;
+  /** Turn taking the events other programs send the project in `projectFolder` on or off, answering the token they send with each; refused in the runtime's own words, and for a view a project brings. */
+  setRemoteEventsOfTheProject(projectFolder: string, asked: RemoteEventsAsked): Promise<RemoteEventsSetting>;
   /** Start recording the performance of the project in `projectFolder`, until it is stopped or reaches the longest a recording records for; refused in the runtime's own words, as with too little free on the disk. With `countsGraphicsWork` it counts what the graphics card does in each pass too, which slows the card a little. */
   startAPerformanceRecordingOfTheProject(projectFolder: string, countsGraphicsWork?: boolean): Promise<ViewAskDone>;
   /** Stop, rename, keep or delete the performance recording `recording`, by its id; refused in the runtime's own words, and for a view a project brings. */
@@ -515,6 +519,11 @@ export function connectToTatoAppOverPort(port: MessagePort): Promise<TatoAppView
           return { kind: "not_learned", because: answer.kind === "refused" ? answer.because : `Tato Studio answered with ${answer.kind}.` };
         }),
       changeTheExternalControlsOfTheProject: (projectFolder, change) => ask({ kind: "change_the_external_controls_of_the_project", project_folder: projectFolder, change }).then(doneOf),
+      setRemoteEventsOfTheProject: (projectFolder, asked) =>
+        ask({ kind: "set_remote_events_of_the_project", project_folder: projectFolder, asked }).then((answer): RemoteEventsSetting => {
+          if (answer.kind === "remote_events_set") return { kind: "set", set: answer.set };
+          return { kind: "not_set", because: answer.kind === "refused" ? answer.because : `Tato Studio answered with ${answer.kind}.` };
+        }),
       startAPerformanceRecordingOfTheProject: (projectFolder, countsGraphicsWork = false) => ask({ kind: "start_a_performance_recording_of_the_project", project_folder: projectFolder, counts_graphics_work: countsGraphicsWork }).then(doneOf),
       changeAPerformanceRecording: (recording, change) => ask({ kind: "change_a_performance_recording", recording, change }).then(doneOf),
       exportAPerformanceRecording: (recording, suggestedName) =>

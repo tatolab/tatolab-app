@@ -1,21 +1,14 @@
 // The window's part of a key that moves what the shown project joined it to: each key pressed and let go in the window or in
 // a view's frame is sent to the runtime once, unless it types text, Studio uses it itself, or nothing of the project hears it.
 
-/** A key as the runtime names one: where it is on the keyboard, and the modifiers held. */
-export interface KeyOfTheKeyboard {
-  readonly kind: "key";
-  readonly code: string;
-  readonly ctrl?: true;
-  readonly shift?: true;
-  readonly alt?: true;
-  readonly meta?: true;
-}
+import type { KeyOfAKeyboard } from "../../shared/tatolab_backend_contract";
+import { isTextBeingEditedIn } from "./text_being_edited";
 
 export interface KeysSentToTheProjectServices {
   /** Whether the project has something joined to the key at `code`, or a person is being asked for one to learn. */
   isHeard(code: string): boolean;
   /** Sends `key` to the project: 1 as it is pressed, 0 as it is let go. */
-  send(key: KeyOfTheKeyboard, position: 0 | 1): void;
+  send(key: KeyOfAKeyboard, position: 0 | 1): void;
   /** Whether the window, any view's frame included, has the focus. */
   hasTheFocus(): boolean;
 }
@@ -36,10 +29,7 @@ const MODIFIER_HELD_BY: ReadonlyMap<string, "ctrl" | "shift" | "alt" | "meta"> =
 export class KeysSentToTheProject {
   private readonly codesHeld = new Set<string>();
 
-  constructor(
-    private readonly services: KeysSentToTheProjectServices,
-    private readonly isTextBeingEditedIn: (target: EventTarget | null) => boolean,
-  ) {}
+  constructor(private readonly services: KeysSentToTheProjectServices) {}
 
   /** Listens in `keysWindow`, after every listener of Studio's own there, so a key one of them uses is left to it. */
   listenIn(keysWindow: GlobalEventHandlers): void {
@@ -63,7 +53,7 @@ export class KeysSentToTheProject {
       return;
     }
     if (event.repeat || event.isComposing || event.defaultPrevented || event.code === "") return;
-    if (this.isTextBeingEditedIn(event.target) || !this.services.isHeard(event.code)) return;
+    if (isTextBeingEditedIn(event.target) || !this.services.isHeard(event.code)) return;
     event.preventDefault();
     this.codesHeld.add(event.code);
     const ownModifier = MODIFIER_HELD_BY.get(event.code);

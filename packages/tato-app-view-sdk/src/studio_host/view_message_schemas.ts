@@ -5,7 +5,7 @@ import { Effect, Schema } from "effect";
 import type { MessageFromTheView, ModulesAndMarketplaceSection, ProjectAssetPick, ViewAsk, ViewOpeningTarget, ViewWatchedSubject } from "../view_wire_messages.js";
 import { contractValue } from "./contract_value.js";
 import { schemaOfThePublicType } from "./schema_of_a_public_type.js";
-import { externalControlsChangeSchema, jsonValueSchema, nodeFileStartingPointSchema, pendingChangeSettlingSchema, performanceRecordingBlockAskedSchema, performanceRecordingChangeSchema, performanceRecordingPartSchema, performanceRecordingRowSchema, performanceRecordingSearchSchema, performanceRecordingStretchAskedSchema, portViewerTargetSchema, portViewerTargetThroughADisplayViewSchema, projectCompsRecoverySchema, pastHourAskedSchema, projectTickAskedSchema, projectTransactionAuthorSchema, compTabAddressSchema, studioSelectionSchema } from "./studio_reading_schemas.js";
+import { externalControlsChangeSchema, jsonValueSchema, nodeFileStartingPointSchema, pendingChangeSettlingSchema, performanceRecordingBlockAskedSchema, performanceRecordingChangeSchema, performanceRecordingPartSchema, performanceRecordingRowSchema, performanceRecordingSearchSchema, performanceRecordingStretchAskedSchema, portViewerTargetSchema, portViewerTargetThroughADisplayViewSchema, projectCompsRecoverySchema, pastHourAskedSchema, projectTickAskedSchema, projectTransactionAuthorSchema, remoteEventsAskedSchema, compTabAddressSchema, studioSelectionSchema } from "./studio_reading_schemas.js";
 
 const watchOrAskIdSchema = Schema.Int.check(Schema.isGreaterThanOrEqualTo(0));
 
@@ -102,6 +102,7 @@ export const viewAskSchema = schemaOfThePublicType<ViewAsk>()(
     Schema.Struct({ kind: Schema.Literal("list_external_controls_in_the_project"), project_folder: Schema.String }),
     Schema.Struct({ kind: Schema.Literal("learn_an_external_control") }),
     Schema.Struct({ kind: Schema.Literal("change_the_external_controls_of_the_project"), project_folder: Schema.String, change: externalControlsChangeSchema }),
+    Schema.Struct({ kind: Schema.Literal("set_remote_events_of_the_project"), project_folder: Schema.String, asked: remoteEventsAskedSchema }),
     Schema.Struct({ kind: Schema.Literal("start_a_performance_recording_of_the_project"), project_folder: Schema.String, counts_graphics_work: Schema.optional(Schema.Boolean) }),
     Schema.Struct({ kind: Schema.Literal("change_a_performance_recording"), recording: Schema.String, change: performanceRecordingChangeSchema }),
     Schema.Struct({ kind: Schema.Literal("export_a_performance_recording"), recording: Schema.String, suggested_name: Schema.String }),

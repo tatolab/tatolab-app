@@ -493,6 +493,10 @@ export class TatolabViewBridge {
         const changing = await this.hostServices.changeTheExternalControlsOfTheProject(ask.project_folder, ask.change);
         return changing.kind === "changed" ? { kind: "done" } : { kind: "refused", because: changing.because };
       }
+      case "set_remote_events_of_the_project": {
+        const setting = await this.hostServices.setRemoteEventsOfTheProject(ask.project_folder, ask.asked);
+        return setting.kind === "set" ? { kind: "remote_events_set", set: setting.set } : { kind: "refused", because: setting.because };
+      }
       case "start_a_performance_recording_of_the_project": {
         const starting = await this.hostServices.startAPerformanceRecordingOfTheProject(ask.project_folder, ask.counts_graphics_work ?? false);
         return starting.kind === "changed" ? { kind: "done" } : { kind: "refused", because: starting.because };

@@ -1,8 +1,9 @@
 // @vitest-environment happy-dom
 import { beforeEach, expect, test } from "vitest";
-import { KeysSentToTheProject, type KeyOfTheKeyboard } from "./keys_sent_to_the_project";
+import type { KeyOfAKeyboard } from "../../shared/tatolab_backend_contract";
+import { KeysSentToTheProject } from "./keys_sent_to_the_project";
 
-let sent: [KeyOfTheKeyboard, 0 | 1][] = [];
+let sent: [KeyOfAKeyboard, 0 | 1][] = [];
 let isFocused = true;
 let keysWindow: HTMLElement;
 let keys: KeysSentToTheProject;
@@ -11,10 +12,7 @@ beforeEach(() => {
   keysWindow = document.createElement("div");
   sent = [];
   isFocused = true;
-  keys = new KeysSentToTheProject(
-    { isHeard: (code) => code !== "KeyQ", send: (key, position) => sent.push([key, position]), hasTheFocus: () => isFocused },
-    (target) => target !== null && "tagName" in target && target.tagName === "INPUT",
-  );
+  keys = new KeysSentToTheProject({ isHeard: (code) => code !== "KeyQ", send: (key, position) => sent.push([key, position]), hasTheFocus: () => isFocused });
 });
 
 function press(type: "keydown" | "keyup", code: string, more: KeyboardEventInit = {}, on: EventTarget = keysWindow): KeyboardEvent {

@@ -50,6 +50,7 @@ import { useNodeTypesOfTheProject } from "../shared/use_node_types_of_the_projec
 import { CoreViewFrame } from "../shared/core_view_page";
 import { ExternalControlsContext, useExternalControlsOfTheProject } from "../external_controls/external_controls_of_the_project";
 import { InputThatLearnsAControl, LearningBar } from "../external_controls/learn_a_control";
+import { actionNamedByTheInput } from "../external_controls/learnable_inputs";
 import { useRefusalOfTheLatestAsk } from "../shared/refusal_of_the_latest_ask";
 import { useTheDisplayViewOfTheProject } from "../shared/display_view_of_the_project";
 import { nodeTitle, nodeTypeClassName, wordsForTheSeveralSelectedNodes } from "../shared/node_words";
@@ -142,7 +143,7 @@ function InputRowOfTheNode({
   const lastSpawnedAtSeconds = pin.name === INSTANCES_INPUTS.spawn ? (instancesReportedBy(node)?.last_spawned_at_seconds ?? null) : null;
   const lastHit = lastSpawnedAtSeconds === null ? null : <SpawnLastHit key={node.id} lastSpawnedAtSeconds={lastSpawnedAtSeconds} isTimeHeld={isTimeHeld} />;
   return (
-    <InputThatLearnsAControl address={state.kind === "holds_a_value" ? state.address : null} pinType={pin.pin?.pin_type ?? null} inputWords={nodePinLabel(pin)}>
+    <InputThatLearnsAControl address={state.kind === "holds_a_value" ? state.address : null} pinType={pin.pin?.pin_type ?? null} inputWords={nodePinLabel(pin)} action={actionNamedByTheInput(node, pin.name)}>
       <div>
         <PropertyPortRow
           direction="input"
