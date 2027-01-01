@@ -92,7 +92,7 @@ test("a port viewer's events and frames reach the connection that opened it, and
 test("the app is told each time the window comes on screen or goes off it", () => {
   const fake = fakePortViewerBackend();
   const connections = new PortViewerConnections(fake.backend, fake.display);
-  for (const isOnScreen of [true, false, true]) connections.setPicturesAllowed(isOnScreen);
+  for (const isOnScreen of [true, false, true]) connections.tellTheAppTheWindowIsOnScreen(isOnScreen);
   expect(fake.onScreenTold).toEqual([true, false, true]);
 });
 

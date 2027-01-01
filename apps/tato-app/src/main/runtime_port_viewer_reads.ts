@@ -111,6 +111,8 @@ export class RuntimePortViewerReads {
     if (this.wouldNoWindowTakeWhatIsRead()) {
       // The channel keeps the latest message until it is read, and the frame it names holds no output slot until then.
       this.aWriteCameWhileOffScreen = true;
+      // No frame is tried while none is read, so a refusal before counts for nothing once they are again.
+      this.electronRefusesFramesSinceMs = null;
       this.sources.letGoOfThePicturesWaiting();
       return;
     }

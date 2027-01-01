@@ -23,8 +23,11 @@ export class PortViewerConnections {
     backend.onPortViewerImageFrame((videoFrame, frameFacts) => this.routeTheImageFrame(videoFrame, frameFacts));
   }
 
-  /** The window came on screen, or went off it, when the app sends its port viewers no picture. */
-  setPicturesAllowed(isOnScreen: boolean): void {
+  /**
+   * Tell the app whether the window is on screen: it sends the port viewers of one off screen no
+   * picture. A report that fails goes unsaid, as the next change of the window reports again.
+   */
+  tellTheAppTheWindowIsOnScreen(isOnScreen: boolean): void {
     void this.backend.tellTheAppThePortViewersWindowIsOnScreen(isOnScreen).catch(() => undefined);
   }
 

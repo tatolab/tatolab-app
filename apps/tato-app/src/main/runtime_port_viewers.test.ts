@@ -248,7 +248,7 @@ test("a_window_off_screen_is_sent_no_image_frame_and_holds_none_and_gets_the_new
   const studioWindow = new FakeWindowShowingPortViewers();
   await runtimePortViewers.openAPortViewer(CAMERA_VIDEO, studioWindow);
   let framesThePageLetGoOf = 0;
-  /** A page off screen draws nothing, so it lets go of a frame only as it holds two newer. */
+  /** A page that draws nothing lets go of a frame only as it holds two newer. */
   const letGoOfAllButTheTwoLatest = () => {
     for (; framesThePageLetGoOf < studioWindow.imageFramesReceived.length - 2; framesThePageLetGoOf += 1) studioWindow.imageFramesReceived[framesThePageLetGoOf]?.letGo();
   };
@@ -369,6 +369,24 @@ test("a_port_viewer_whose_frames_electron_keeps_refusing_ends_saying_why_rather_
   await anotherFrameAt(4_100);
   expect(windowShowingPortViewers.portViewerEvents).toMatchObject([{ kind: "ended", recovery: "open_the_port_again" }]);
   expect(JSON.stringify(windowShowingPortViewers.portViewerEvents)).toContain("GPU is not available");
+});
+
+test("a_frame_electron_refused_before_its_window_went_off_screen_does_not_end_the_port_viewer_once_it_is_back", async () => {
+  const harness = runtimePortViewersHarness();
+  const { runtimePortViewers, channelReaders, clock } = harness;
+  const studioWindow = new FakeWindowShowingPortViewers();
+  await runtimePortViewers.openAPortViewer(CAMERA_VIDEO, studioWindow);
+  studioWindow.importRefusal = "GPU is not available";
+  await writeImageFrames(harness, [1]);
+  runtimePortViewers.noticeAWindowIsOnScreen(studioWindow, false);
+  await writeImageFrames(harness, [2]);
+
+  clock.nowMs = 60_000;
+  runtimePortViewers.noticeAWindowIsOnScreen(studioWindow, true);
+  await settle();
+  // The frame was tried and refused, and the port viewer stays open for the next one.
+  expect(channelReaders[0]?.releasedHeldFrameIds).toEqual([1, 2]);
+  expect(studioWindow.portViewerEvents).toEqual([]);
 });
 
 test("a_frame_that_crossed_as_cpu_memory_reaches_the_window_as_its_pixels_and_is_released_at_once", async () => {

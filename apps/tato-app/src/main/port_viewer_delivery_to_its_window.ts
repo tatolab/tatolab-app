@@ -13,7 +13,7 @@ import type { SharedTextureImportOfARuntimeViewerFrame } from "./runtime_viewer_
 
 type PicturePixels = Extract<PortViewerEvent, { kind: "image_pixels" }>;
 
-/** The most Image frames a window holds of one port viewer: the two `LatestPortViewerPictureDrawnEachAnimationFrame` keeps to draw, and the next, which has it let go of the older where it draws none, as a hidden page. */
+/** The most Image frames a window holds of one port viewer: the two `LatestPortViewerPictureDrawnEachAnimationFrame` keeps to draw, and the next, which has it let go of the older. */
 const MOST_IMAGE_FRAMES_WITH_THE_WINDOW = 3;
 
 /** An Image frame that waits until the window lets go of one before it. */
