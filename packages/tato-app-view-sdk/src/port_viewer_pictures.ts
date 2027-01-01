@@ -314,7 +314,8 @@ const MOST_PICTURES_WAITING = 2;
 /**
  * Draws onto `canvas` the latest pictures a port viewer delivered, in order, one each time the display draws. The two latest
  * wait, so none is lost where two arrive between two draws; a port that writes faster than the window draws passes over the
- * older of them, whose `VideoFrame` is closed, rather than queueing behind the others.
+ * older of them, whose `VideoFrame` is closed, rather than queueing behind the others. A page off screen is given no animation
+ * frame, so its latest picture is drawn as it goes, and one still on its way as it arrives, and no `VideoFrame` is held until it is back.
  */
 export class LatestPortViewerPictureDrawnEachAnimationFrame {
   readonly #canvas: HTMLCanvasElement;
@@ -335,27 +336,51 @@ export class LatestPortViewerPictureDrawnEachAnimationFrame {
       closeTheFrameOf(oldest);
       this.#picturesWaitingToBeDrawn = [{ ...next, skipped_since_last_read: next.skipped_since_last_read + oldest.skipped_since_last_read + 1 }, ...later];
     } else this.#picturesWaitingToBeDrawn = [...this.#picturesWaitingToBeDrawn, picture];
-    this.#askForAnAnimationFrame();
+    if (document.visibilityState === "hidden") this.#drawTheLatestAsThePageIsOffScreen();
+    else this.#askForAnAnimationFrame();
   }
 
   /** Drop every picture waiting to be drawn, closing its `VideoFrame`. */
   dropTheWaitingPicture(): void {
-    if (this.#animationFrameRequested !== null) cancelAnimationFrame(this.#animationFrameRequested);
-    this.#animationFrameRequested = null;
+    this.#askForNoAnimationFrame();
     for (const picture of this.#picturesWaitingToBeDrawn) closeTheFrameOf(picture);
     this.#picturesWaitingToBeDrawn = [];
   }
 
   #askForAnAnimationFrame(): void {
-    this.#animationFrameRequested ??= requestAnimationFrame(() => this.#drawTheWaitingPicture());
+    if (this.#animationFrameRequested !== null) return;
+    this.#animationFrameRequested = requestAnimationFrame(() => this.#drawTheWaitingPicture());
+    document.addEventListener("visibilitychange", this.#drawTheLatestOnceThePageIsOffScreen);
+  }
+
+  #askForNoAnimationFrame(): void {
+    if (this.#animationFrameRequested === null) return;
+    cancelAnimationFrame(this.#animationFrameRequested);
+    this.#animationFrameRequested = null;
+    document.removeEventListener("visibilitychange", this.#drawTheLatestOnceThePageIsOffScreen);
+  }
+
+  readonly #drawTheLatestOnceThePageIsOffScreen = (): void => {
+    if (document.visibilityState === "hidden") this.#drawTheLatestAsThePageIsOffScreen();
+  };
+
+  #drawTheLatestAsThePageIsOffScreen(): void {
+    const latest = this.#picturesWaitingToBeDrawn.at(-1);
+    this.#picturesWaitingToBeDrawn = this.#picturesWaitingToBeDrawn.slice(0, -1);
+    this.dropTheWaitingPicture();
+    if (latest !== undefined) this.#draw(latest);
   }
 
   #drawTheWaitingPicture(): void {
-    this.#animationFrameRequested = null;
+    this.#askForNoAnimationFrame();
     const [picture, ...later] = this.#picturesWaitingToBeDrawn;
     this.#picturesWaitingToBeDrawn = later;
     if (picture === undefined) return;
     if (later.length > 0) this.#askForAnAnimationFrame();
+    this.#draw(picture);
+  }
+
+  #draw(picture: PortViewerPicture): void {
     if (picture.kind === "image_frame") {
       drawThePortViewerFrame(this.#canvas, picture.video_frame);
       picture.video_frame.close();

@@ -42,6 +42,10 @@ export interface RuntimePortViewerReadsSources {
   channelReader: RuntimeViewerChannelReaderOfTheAddon;
   /** Each port viewer showing the port now, by its id, and its delivery to the window it shows in. */
   windowsShowingThePort(): readonly (readonly [string, WindowShowingPortViewers])[];
+  /** Whether every window showing the port is off screen, so none takes a picture of it. */
+  isEveryWindowShowingThePortOffScreen(): boolean;
+  /** Let go of the picture waiting for each window showing the port, as its node wrote a newer one that is not read. */
+  letGoOfThePicturesWaiting(): void;
   /** Called once, when the reads end on their own; never after `stop`. */
   whenTheReadsEnd(ended: RuntimePortViewerReadsEnded): void;
   /** The time now, in milliseconds of a clock that never goes back. */
@@ -54,6 +58,8 @@ export class RuntimePortViewerReads {
   private aReadIsUnderWay = false;
   private aWriteCameDuringTheRead = false;
   private isStopped = false;
+  private aWriteCameWhileOffScreen = false;
+  private wasTheLastMessageReadAPicture = false;
   /** When Electron refused the first frame since the last it imported; `null` while it imports them. */
   private electronRefusesFramesSinceMs: number | null = null;
   private lastReasonAFrameWasCopied: string | null = null;
@@ -68,6 +74,11 @@ export class RuntimePortViewerReads {
       else this.endBecause({ kind: "the_node_stopped_writing", words: this.stoppedReadingWords(failure.message) });
     });
     this.readWhatTheViewerReads();
+  }
+
+  /** A window showing the port came on screen: read the latest picture written while none was. */
+  noticeAWindowCameOnScreen(): void {
+    if (this.aWriteCameWhileOffScreen && !this.isStopped) this.readWhatTheViewerReads();
   }
 
   /** Stop reading: a read under way releases what it read, and nothing reaches a window from now on. */
@@ -89,7 +100,23 @@ export class RuntimePortViewerReads {
     if (messageRead.imageFrame) this.sources.channelReader.releaseHeldImageFrame(messageRead.imageFrame.heldFrameId);
   }
 
+  /** Whether no window would take what a read answers: the port writes pictures, and every window showing it is off screen. Any other message is read all the same. */
+  private wouldNoWindowTakeWhatIsRead(): boolean {
+    const { openedViewer } = this.sources;
+    if (openedViewer.viewer_reads === "every_message") return false;
+    return (openedViewer.pin_type?.type === "texture" || this.wasTheLastMessageReadAPicture) && this.sources.isEveryWindowShowingThePortOffScreen();
+  }
+
   private readWhatTheViewerReads(): void {
+    if (this.wouldNoWindowTakeWhatIsRead()) {
+      // The channel keeps the latest message until it is read, and the frame it names holds no output slot until then.
+      this.aWriteCameWhileOffScreen = true;
+      // No frame is tried while none is read, so a refusal before counts for nothing once they are again.
+      this.electronRefusesFramesSinceMs = null;
+      this.sources.letGoOfThePicturesWaiting();
+      return;
+    }
+    this.aWriteCameWhileOffScreen = false;
     if (this.aReadIsUnderWay) {
       this.aWriteCameDuringTheRead = true;
       return;
@@ -133,6 +160,7 @@ export class RuntimePortViewerReads {
   private handTheMessageToItsWindows(messageRead: RuntimeViewerMessageRead): void {
     const windowsShowingThePort = this.sources.windowsShowingThePort();
     const { imageFrame } = messageRead;
+    this.wasTheLastMessageReadAPicture = imageFrame !== null;
     if (imageFrame === null) {
       const reading = portViewerMessageReadingOf(messageRead);
       const pinType = this.sources.openedViewer.pin_type;

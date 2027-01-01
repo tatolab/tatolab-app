@@ -97,6 +97,18 @@ test("a window that lets go of no image frame is handed three, one more than its
   expect(imageFramesHanded.at(-1)).toMatchObject({ formatWireName: "frame-20", skipped: 0 });
 });
 
+test("a window off screen is sent no picture as pixels, and the newest at once when it is back", () => {
+  const { delivery, eventsSent } = deliveryToARecordingWindow();
+  delivery.noticeTheWindowIsOnScreen(false);
+  for (let written = 1; written <= 50; written += 1) delivery.sendTheWindowAPortViewerEvent(pixels(written));
+  delivery.noticePicturePixelsTaken();
+  expect(eventsSent).toEqual([]);
+  delivery.noticeTheWindowIsOnScreen(true);
+  expect(eventsSent).toEqual([pixels(50, 49)]);
+  delivery.sendTheWindowAPortViewerEvent(pixels(51));
+  expect(eventsSent).toHaveLength(1);
+});
+
 test("an image frame waiting is released, never handed over, once an event or pixels follow it or its port viewer lets go", () => {
   const followedBy: ((delivery: PortViewerDeliveryToItsWindow) => void)[] = [
     (delivery) => delivery.sendTheWindowAPortViewerEvent({ port_viewer: "port-viewer-1", kind: "reopening", because: "the runtime stopped" }),

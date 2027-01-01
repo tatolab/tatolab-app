@@ -7,7 +7,7 @@ import { describeBackendRejection, type TatolabBackend } from "../backend/tatola
 import { PicturesShownReportedAsPresentations, type RefreshesOfTheWindowsDisplay } from "./pictures_shown_reported_as_presentations";
 import type { PortViewerConnection, PortViewerConnectionEvent } from "./studio_view_contract";
 
-type PortViewerBackend = Pick<TatolabBackend, "openPortViewer" | "closePortViewer" | "tellTheAppPicturePixelsWereTaken" | "reportPortViewerPresentation" | "onPortViewerEvent" | "onPortViewerImageFrame">;
+type PortViewerBackend = Pick<TatolabBackend, "openPortViewer" | "closePortViewer" | "tellTheAppPicturePixelsWereTaken" | "tellTheAppThePortViewersWindowIsOnScreen" | "reportPortViewerPresentation" | "onPortViewerEvent" | "onPortViewerImageFrame">;
 
 /** Every port viewer connection the host holds, routed through `backend`. */
 export class PortViewerConnections {
@@ -21,6 +21,14 @@ export class PortViewerConnections {
     this.picturesShown = new PicturesShownReportedAsPresentations((presentation) => backend.reportPortViewerPresentation(presentation), display);
     backend.onPortViewerEvent((event) => this.routeTheEvent(event));
     backend.onPortViewerImageFrame((videoFrame, frameFacts) => this.routeTheImageFrame(videoFrame, frameFacts));
+  }
+
+  /**
+   * Tell the app whether the window is on screen: it sends the port viewers of one off screen no
+   * picture. A report that fails goes unsaid, as the next change of the window reports again.
+   */
+  tellTheAppTheWindowIsOnScreen(isOnScreen: boolean): void {
+    void this.backend.tellTheAppThePortViewersWindowIsOnScreen(isOnScreen).catch(() => undefined);
   }
 
   readonly watchPortViewer = (target: PortViewerTargetThroughADisplayView, onEvent: (event: PortViewerConnectionEvent) => void): PortViewerConnection => {
