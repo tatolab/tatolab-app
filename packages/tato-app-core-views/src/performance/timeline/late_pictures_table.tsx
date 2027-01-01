@@ -15,7 +15,7 @@ const COLUMNS: readonly { heading: string; explanation: string; figure: (picture
   { heading: "Nodes ran", explanation: "How much of the gap at least one node was running for", figure: (picture) => picture.nodes_ran_for_ns },
   { heading: "Processor time", explanation: "The processor time of the runs that ended in the gap, each run whole", figure: (picture) => picture.processor_time_of_the_runs_that_ended_ns },
   { heading: "Graphics card", explanation: "How much of the gap the graphics card was running passes of the project for", figure: (picture) => picture.graphics_card_ran_passes_for_ns },
-  { heading: "Waited for it", explanation: "How much of the gap a thread was waiting for the graphics card", figure: (picture) => picture.waited_on_the_graphics_card_for_ns },
+  { heading: "Waited for card", explanation: "How much of the gap a thread was waiting for the graphics card", figure: (picture) => picture.waited_on_the_graphics_card_for_ns },
   { heading: "Shaders", explanation: "How much of the gap a shader was being compiled for", figure: (picture) => picture.shaders_compiled_for_ns },
 ];
 
