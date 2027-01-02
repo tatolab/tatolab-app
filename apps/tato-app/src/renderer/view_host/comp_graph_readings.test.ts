@@ -1,5 +1,5 @@
 import { afterEach, expect, test, vi } from "vitest";
-import type { ListedComp, CompGraphInputValueChange, CompGraph } from "../../shared/tatolab_backend_contract";
+import type { ListedComp, CompGraphInputValueChange, CompGraph, ReadNodeContentsToolResult } from "../../shared/tatolab_backend_contract";
 import { CompGraphReadings } from "./comp_graph_readings";
 import type { ProjectTransactionsReading, CompGraphReading, CompInputValuesReading } from "./studio_view_contract";
 import { aGraphNode, aGraphPort, aCompGraph } from "@tatolab/tato-app-view-sdk/comp_graph_builders";
@@ -59,6 +59,7 @@ function countingBackend() {
       if (refusal !== null) return Promise.reject(new Error(refusal));
       return Promise.resolve(graphOfTheTypes(comp, served.graphTypes, served.gain));
     },
+    readNodeContents: (): Promise<ReadNodeContentsToolResult> => Promise.reject(new Error("no node of these graphs holds anything")),
   };
   return { backend, served, reads, compsFollowed, pushTheCompGraphChanged, announceAProjectTransaction };
 }

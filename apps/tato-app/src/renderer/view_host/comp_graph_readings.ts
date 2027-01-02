@@ -10,10 +10,12 @@ import { describeBackendRejection, type TatolabBackend } from "../backend/tatola
 import { CompInputValuesReadings } from "./comp_input_values_readings";
 import type { ListedComp } from "../../shared/tatolab_backend_contract";
 import type { StopWatching, CompGraphReading, CompInputValuesReading } from "./studio_view_contract";
-import { jsonTextOf } from "@tatolab/tato-app-view-sdk/studio_readings";
+import { jsonTextOf, type CompGraph } from "@tatolab/tato-app-view-sdk/studio_readings";
+import { graphApartFromWhatItsNodesHold } from "@tatolab/tato-app-view-sdk/contents_of_nodes_held";
+import { NodeContentsReadings } from "./node_contents_readings";
 
 /** What the host reads a comp's graph through, and is told of its graph's changes by. */
-type CompGraphBackend = Pick<TatolabBackend, "describeCompGraph" | "followCompGraphChanges" | "stopFollowingCompGraphChanges" | "onCompGraphChanged" | "onProjectTransactionsChanged">;
+type CompGraphBackend = Pick<TatolabBackend, "describeCompGraph" | "readNodeContents" | "followCompGraphChanges" | "stopFollowingCompGraphChanges" | "onCompGraphChanged" | "onProjectTransactionsChanged">;
 
 /** Whether the runtime holds `listed` loaded, and so pushes each change of its graph: by its condition's load, or, from a runtime that lists no condition, while it runs. */
 export function doesTheRuntimePushTheChangesOf(listed: ListedComp): boolean {
@@ -50,9 +52,9 @@ class LatestReadingWatchers<Reading> {
     };
   }
 
-  /** Keep `reading` and tell every watcher; a reading equal to the last as JSON text tells none. */
-  publish(reading: Reading): void {
-    const readingJson = jsonTextOf(reading);
+  /** Keep `reading` and tell every watcher; a reading equal to the last as JSON text, `comparedAs` where it is given, tells none. */
+  publish(reading: Reading, comparedAs: unknown = reading): void {
+    const readingJson = jsonTextOf(comparedAs);
     if (readingJson === this.latestReadingJson) return;
     this.latestReading = reading;
     this.latestReadingJson = readingJson;
@@ -64,6 +66,9 @@ class LatestReadingWatchers<Reading> {
 class OneCompsReadings {
   readonly graph = new LatestReadingWatchers<CompGraphReading>();
   readonly inputValues = new CompInputValuesReadings();
+  private readonly nodeContents: NodeContentsReadings;
+  /** The graph read last, without the rows of what its nodes hold; `null` before one lands and once it gave way to why none is read. */
+  private graphReadLast: CompGraph | null = null;
   private isGraphReadInFlight = false;
   private isAnotherGraphReadWanted = false;
   private isFollowingTheGraphChanges = false;
@@ -75,7 +80,9 @@ class OneCompsReadings {
   constructor(
     private readonly comp: string,
     private readonly backend: CompGraphBackend,
-  ) {}
+  ) {
+    this.nodeContents = new NodeContentsReadings(backend, () => this.publishTheGraphReadLast());
+  }
 
   /** Read the graph and follow its pushed changes while `isWatched`. */
   setWatched(isWatched: boolean): void {
@@ -88,6 +95,7 @@ class OneCompsReadings {
     }
     this.isAnotherGraphReadWanted = false;
     clearTimeout(this.readAgainTimer);
+    this.nodeContents.stop();
     this.readsFailingSinceMs = null;
     this.readsFailedInARow = 0;
     void this.backend.stopFollowingCompGraphChanges(this.comp).catch(() => undefined);
@@ -118,11 +126,21 @@ class OneCompsReadings {
       this.inputValues.readLanded(graph);
       this.readsFailingSinceMs = null;
       this.readsFailedInARow = 0;
-      this.graph.publish({ kind: "read", graph });
+      this.graphReadLast = graph;
+      this.nodeContents.graphLanded(graph);
+      this.publishTheGraphReadLast();
     } catch (rejection) {
       this.inputValues.readLanded(null);
       if (this.isFollowingTheGraphChanges) this.noticeTheReadFailed(describeBackendRejection(rejection));
     }
+  }
+
+  /** Publish the graph read last with the rows read of what its nodes hold, which are compared by their revisions: a big scene's are tens of thousands. */
+  private publishTheGraphReadLast(): void {
+    if (this.graphReadLast === null) return;
+    const graph = this.nodeContents.graphWithWhatIsRead(this.graphReadLast);
+    const apart = graphApartFromWhatItsNodesHold(graph);
+    this.graph.publish({ kind: "read", graph }, [apart.graph, [...apart.contents.keys()]]);
   }
 
   private noticeTheReadFailed(because: string): void {
@@ -133,6 +151,7 @@ class OneCompsReadings {
     this.readAgainTimer = setTimeout(() => this.readTheGraphAgain(), Math.min(Math.max(failingForMs, SHORTEST_PAUSE_BEFORE_READING_AGAIN_MS), LONGEST_PAUSE_BEFORE_READING_AGAIN_MS));
     const hasFailedLongEnough = failingForMs >= A_GRAPH_STAYS_SHOWN_WHILE_ITS_READS_FAIL_FOR_MS && this.readsFailedInARow >= READS_FAILED_IN_A_ROW_BEFORE_A_GRAPH_GIVES_WAY;
     if (this.graph.latest?.kind === "read" && !hasFailedLongEnough) return;
+    this.graphReadLast = null;
     this.graph.publish({ kind: "not_read", because });
   }
 }

@@ -32,6 +32,7 @@ export type {
   CompGraphLink,
   CompGraphLinkWarning,
   ListNodeTypesToolResult,
+  ReadNodeContentsToolResult,
   DescribeNodeTypesToolResult,
   NodeTypeDescribedOrWhyNot,
   NodeTypeDescription,

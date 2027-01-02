@@ -68,6 +68,7 @@ import type {
   PythonLanguageServerConnectionEvent,
   CompGraphAction,
   CompGraphReading,
+  NodeContentsOfOneRevision,
   CompInputValuesReading,
   CompTabAddress,
   StudioSelection,
@@ -302,7 +303,8 @@ export type ViewWatchedReading =
   | { subject: "listed_comps"; reading: ListedCompsReading }
   | { subject: "active_comp_tab"; reading: CompTabAddress | null }
   | { subject: "selection"; reading: StudioSelection }
-  | { subject: "comp_graph"; reading: CompGraphReading }
+  /** Each node's rows of what it holds are left out of `reading`; `contents` carries those the view was not sent before on this watch. */
+  | { subject: "comp_graph"; reading: CompGraphReading; contents: NodeContentsOfOneRevision[] }
   | { subject: "input_values"; reading: CompInputValuesReading }
   | { subject: "project_log"; reading: ProjectLogReading }
   | { subject: "performance_recordings"; reading: PerformanceRecordingsReading }

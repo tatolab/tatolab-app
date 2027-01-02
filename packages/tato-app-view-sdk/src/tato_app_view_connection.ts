@@ -2,6 +2,7 @@
 // reads from and asks of Tato Studio. It runs inside the view's own frame, depends on no UI
 // framework, and takes what Studio sends as the contract's types, since Studio's own build wrote it.
 
+import { CompGraphReadingsJoined } from "./contents_of_nodes_held.js";
 import type {
   CheckLinkCandidatesRequest,
   GraphEditMode,
@@ -417,7 +418,10 @@ export function connectToTatoAppOverPort(port: MessagePort): Promise<TatoAppView
       watchListedComps: (listener, whenRefused = IGNORE_THE_REFUSAL) => watchFor({ kind: "listed_comps" }, (watched) => watched.subject === "listed_comps" && listener(watched.reading), whenRefused),
       watchActiveCompTab: (listener, whenRefused = IGNORE_THE_REFUSAL) => watchFor({ kind: "active_comp_tab" }, (watched) => watched.subject === "active_comp_tab" && listener(watched.reading), whenRefused),
       watchSelection: (listener, whenRefused = IGNORE_THE_REFUSAL) => watchFor({ kind: "selection" }, (watched) => watched.subject === "selection" && listener(watched.reading), whenRefused),
-      watchCompGraph: (compId, listener, whenRefused = IGNORE_THE_REFUSAL) => watchFor({ kind: "comp_graph", comp: compId }, (watched) => watched.subject === "comp_graph" && listener(watched.reading), whenRefused),
+      watchCompGraph: (compId, listener, whenRefused = IGNORE_THE_REFUSAL) => {
+        const readings = new CompGraphReadingsJoined();
+        return watchFor({ kind: "comp_graph", comp: compId }, (watched) => watched.subject === "comp_graph" && listener(readings.next(watched.reading, watched.contents)), whenRefused);
+      },
       watchCompInputValues: (compId, listener, whenRefused = IGNORE_THE_REFUSAL) =>
         watchFor({ kind: "input_values", comp: compId }, (watched) => watched.subject === "input_values" && listener(watched.reading), whenRefused),
       watchProjectLog: (projectFolder, listener, whenRefused = IGNORE_THE_REFUSAL) =>

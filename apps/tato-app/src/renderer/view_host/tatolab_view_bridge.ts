@@ -2,6 +2,7 @@
 // with the view contract's Schemas, its payload left for the ask it rides; every view runs with full
 // access.
 
+import { CompGraphReadingsSentApart } from "@tatolab/tato-app-view-sdk/contents_of_nodes_held";
 import {
   FAMILIES_A_PANEL_WRITES,
   portFamilyWords,
@@ -267,9 +268,11 @@ export class TatolabViewBridge {
       case "selection":
         keep(this.hostServices.watchSelection((reading) => sendReading({ subject: "selection", reading })));
         return;
-      case "comp_graph":
-        keep(this.hostServices.watchCompGraph(subject.comp, (reading) => sendReading({ subject: "comp_graph", reading })));
+      case "comp_graph": {
+        const readingsSent = new CompGraphReadingsSentApart();
+        keep(this.hostServices.watchCompGraph(subject.comp, (reading) => sendReading({ subject: "comp_graph", ...readingsSent.next(reading) })));
         return;
+      }
       case "input_values":
         keep(this.hostServices.watchCompInputValues(subject.comp, (reading) => sendReading({ subject: "input_values", reading })));
         return;

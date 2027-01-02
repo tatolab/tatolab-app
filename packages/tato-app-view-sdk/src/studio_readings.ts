@@ -182,6 +182,7 @@ export type {
 /** The node types a project offers and how each is described, as the runtime's `list_node_types` and `describe_node_types` answer them: the control contract's own types, passed on unchanged. */
 export type {
   ListNodeTypesToolResult,
+  ReadNodeContentsToolResult,
   DescribeNodeTypesToolResult,
   NodeTypeSourceListed,
   NodeTypeListed,
@@ -729,6 +730,15 @@ export type CompTabAddress = { comp: string; project_name: string; display_name:
 
 /** The projects the runtime lists; why none are listed while the runtime is not running; or why listing them failed while it runs, in the failure's own words. */
 export type ListedCompsReading = { kind: "listed"; comps: ListedComp[] } | { kind: "not_listed"; because: string } | { kind: "listing_failed"; because: string };
+
+/** What a node holds inside it, such as the prims of a scene, one row each, parents before their children. */
+export type NodeContentsRows = NonNullable<GraphNodeOnTheWire["components"]["contents"]>;
+
+/** The rows of what a node holds, and the revision of them, as a node's `contents_held` names it. */
+export interface NodeContentsOfOneRevision {
+  readonly revision: string;
+  readonly rows: NodeContentsRows;
+}
 
 /** A project's graph as the runtime renders it now, or why it renders none, in its own words. */
 export type CompGraphReading = { kind: "read"; graph: GraphOnTheWire } | { kind: "not_read"; because: string };

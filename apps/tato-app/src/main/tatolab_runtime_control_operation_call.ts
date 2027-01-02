@@ -98,8 +98,8 @@ function requestContractMismatch(method: ControlOperationMethodName, why: string
 export const LOCAL_API_REQUEST_TIMEOUT_MS = 3_000;
 
 /**
- * The time limit of each operation that takes longer than a call's default: `graph` carries every object of each scene the
- * comp holds, tens of megabytes for a big one, which takes a busy runtime seconds to write; `list_node_types` runs the project's
+ * The time limit of each operation that takes longer than a call's default: `read_node_contents` carries every object of a
+ * scene, tens of megabytes for a big one, which takes a busy runtime seconds to write; `list_node_types` runs the project's
  * interpreter over its source, which the runtime bounds at 60 seconds and refuses soon after, and `describe_node_types`
  * reads that source again for each project node type no loaded project has described; a dependency tool locks the
  * project's Python requirements with uv, which may resolve them over the network, and a check for newer versions reads
@@ -108,6 +108,7 @@ export const LOCAL_API_REQUEST_TIMEOUT_MS = 3_000;
  */
 const CONTROL_OPERATION_TIME_LIMITS_MS: Partial<Readonly<Record<ControlOperationMethodName, number>>> = {
   graph: 15_000,
+  read_node_contents: 15_000,
   list_node_types: 65_000,
   describe_node_types: 65_000,
   add_dependency: 180_000,

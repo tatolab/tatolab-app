@@ -20,6 +20,7 @@ import type {
   ProjectFiles,
   DescribeNodeTypesToolResult,
   ListNodeTypesToolResult,
+  ReadNodeContentsToolResult,
   ListAudioCaptureDevicesToolResult,
   ListRecordingsToolResult,
   PerformanceRecordingChange,
@@ -121,7 +122,10 @@ export interface TatolabBackend {
   stopFollowingProjectLogRecords(projectDirectory: string): Promise<void>;
   /** Calls `listener` with the directory of each followed project whose log has new records and the records the runtime pushed, or `null` to read on from the cursor; the returned function stops it. */
   onProjectLogRecordsWritten(listener: (projectDirectory: string, pushed: ProjectLogRecordsPushed | null) => void): () => void;
+  /** The graph of the comp `compId`, each node without the rows of what it holds, which `readNodeContents` reads; its `contents_held` names their revision. */
   describeCompGraph(compId: string): Promise<CompGraph>;
+  /** What the node `node` holds inside it, by its id in the graph of the open project `projectId`; rejects in the runtime's own words. */
+  readNodeContents(projectId: string, node: string): Promise<ReadNodeContentsToolResult>;
   /** Follow the graph of the project `compId`, each change the runtime pushes arriving through `onCompGraphChanged`; a project not loaded yet is followed once it is. */
   followCompGraphChanges(compId: string): Promise<void>;
   stopFollowingCompGraphChanges(compId: string): Promise<void>;
