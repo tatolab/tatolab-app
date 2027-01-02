@@ -127,8 +127,15 @@ const CONTROL_OPERATION_TIME_LIMITS_MS: Partial<Readonly<Record<ControlOperation
   check_project_code: 330_000,
 };
 
-/** How long a call to `method` may go without its answer: its own limit when it has one, else `defaultTimeLimitMs`. */
-export function controlOperationTimeLimitMs(method: ControlOperationMethodName, defaultTimeLimitMs: number): number {
+/**
+ * How long `open_project` and `reload_project` may go without their answer when sent `from_scratch`: the runtime downloads and
+ * copies each module the project imports, and locks its Python requirements with uv, before it queues the load and answers.
+ */
+const PROJECT_LOAD_FROM_SCRATCH_TIME_LIMIT_MS = 30 * 60_000;
+
+/** How long a call to `method` with `params` may go without its answer: its own limit when it has one, else `defaultTimeLimitMs`. */
+export function controlOperationTimeLimitMs<Method extends ControlOperationMethodName>(method: Method, params: ControlOperationParams<Method>, defaultTimeLimitMs: number): number {
+  if ((method === "open_project" || method === "reload_project") && "from_scratch" in params && params.from_scratch === true) return PROJECT_LOAD_FROM_SCRATCH_TIME_LIMIT_MS;
   return CONTROL_OPERATION_TIME_LIMITS_MS[method] ?? defaultTimeLimitMs;
 }
 
