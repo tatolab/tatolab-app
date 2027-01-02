@@ -27,6 +27,7 @@ import {
   presentRuntimeStatusRow,
   presentProjectFailureNotifications,
   DEVELOPER_MODE_DESCRIPTION,
+  NDI_TRADEMARK_STATEMENT,
   restartRuntimeUnavailableBecause,
   RUNTIME_LICENSE,
   SETTINGS_SECTION_GROUPS,
@@ -439,6 +440,8 @@ function AboutSection() {
       </div>
       <p className="max-w-sm text-xs text-fg-3">
         Runtime licensed {RUNTIME_LICENSE}.
+        <br />
+        {NDI_TRADEMARK_STATEMENT}.
         <br />
         {presentAboutCopyright(new Date())}
       </p>

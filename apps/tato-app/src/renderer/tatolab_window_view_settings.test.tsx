@@ -291,12 +291,13 @@ describe("Settings", () => {
     expect(textOf("[data-coding-agent-config]")).toContain('"args": ["mcp"]');
   });
 
-  it("names the app's and the runtime's versions and the runtime's license in About", async () => {
+  it("names the app's and the runtime's versions, the runtime's license and NDI's trademark in About", async () => {
     await mountedWindowOverTheMock("state=running");
     await openSettingsOn("about");
 
     await waitFor(() => expect(within(document.querySelector<HTMLElement>("[data-settings-about]") ?? document.body).getByText("Version 0.45.0 · tatolabd 0.55.2")).toBeTruthy());
     expect(screen.getByText(/Runtime licensed GPL-3\.0-only\./)).toBeTruthy();
+    expect(screen.getByText(/NDI® is a registered trademark of Vizrt NDI AB/)).toBeTruthy();
     expect(screen.getByRole("button", { name: "Check for Updates…" })).toBeTruthy();
   });
 
