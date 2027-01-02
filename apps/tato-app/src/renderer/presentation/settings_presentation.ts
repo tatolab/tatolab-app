@@ -45,6 +45,9 @@ export const DEVELOPER_MODE_DESCRIPTION = "Adds the Transactions view, which lis
 /** The license the runtime the app runs is under, as streamlib states it. */
 export const RUNTIME_LICENSE = "GPL-3.0-only";
 
+/** The sentence NDI's SDK asks an application's About box to state, word for word. */
+export const NDI_TRADEMARK_STATEMENT = "NDI® is a registered trademark of Vizrt NDI AB";
+
 /** The command a coding agent runs to reach this machine's runtime over MCP. */
 export const TATOLAB_MCP_COMMAND = "tatolab mcp";
 
