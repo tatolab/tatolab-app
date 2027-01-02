@@ -58,6 +58,8 @@ const ROWS_OF_BLOCKS: Partial<Record<KindOfARecordedRow, { label: string; look: 
   compute_passes: { label: "Compute passes", look: "graphics" },
   transfer_passes: { label: "Transfers", look: "graphics" },
   waits: { label: "Waits on the card", look: "notes" },
+  requests_handled: { label: "Requests handled", look: "runs" },
+  waits_for_locks: { label: "Waits for locks", look: "notes" },
   shader_compiles: { label: "Shader compiles", look: "steps" },
   submissions: { label: "Submissions", look: "notes" },
   blocks: { label: "Steps", look: "steps" },
