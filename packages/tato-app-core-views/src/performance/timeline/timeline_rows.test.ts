@@ -31,3 +31,13 @@ test("the graphics card's group is under every node's, wherever its row is in th
   const groups = timelineRowsOf(stretchByLane({ ...recording, rows }), null, new Set()).filter((row) => row.kind === "group");
   expect(groups.map((group) => group.label)).toEqual(["Project", "Compositor", "Processor cores", "Process: runtime, every project", "Graphics card"]);
 });
+
+test.each([
+  { kind: "requests_handled" as const, label: "Requests handled" },
+  { kind: "waits_for_locks" as const, label: "Waits for locks" },
+])("a row of $kind is drawn under its node as $label", ({ kind, label }) => {
+  const recording = recordingMadeUp();
+  const rows = recording.rows.map((row) => (row.kind === "blocks" ? { ...row, kind } : row));
+  const drawn = timelineRowsOf(stretchByLane({ ...recording, rows }), null, new Set());
+  expect(drawn.find((row) => row.label === label)).toMatchObject({ kind: "blocks", group: "Scene Render" });
+});
