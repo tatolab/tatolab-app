@@ -92,6 +92,12 @@ test("a_graph_answer_the_contract_does_not_type_fails_as_not_the_contracts_answe
   expect(failureOf(await server.run(describeCompGraph("main")))).toMatchObject({ _tag: "ContractMismatch", direction: "answer" });
 });
 
+test("a_graph_answered_after_the_ordinary_request_timeout_is_still_read_as_a_big_scene_takes_a_busy_runtime_seconds", async () => {
+  const server = await fakeLocalApiServerAnswering([controlOperationResponseOfTheRecordedToolResponse(await recordedResponseBody("local-api-graph-result-of-pins-linking-a-texture-output-to-a-texture-input.json"))], 300);
+
+  expect(answerOf(await server.run(describeCompGraph("pins-main-cbc98f"), 100)).nodes.length).toBeGreaterThan(0);
+});
+
 test("a_real_graph_reads_the_pin_type_and_flow_each_typed_port_carries_and_an_untyped_port_as_untyped", async () => {
   const server = await fakeLocalApiServerAnswering([
     controlOperationResponseOfTheRecordedToolResponse(await recordedResponseBody("local-api-graph-result-of-pins-linking-a-texture-output-to-a-texture-input.json")),

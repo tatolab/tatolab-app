@@ -14,8 +14,9 @@ export async function cleanUpWhatTheTestStarted(): Promise<void> {
 /** A JSON-RPC response body recorded from a real runtime's local API. */
 export const recordedResponseBody = (fixtureFileName: string) => readFile(new URL(`./test-fixtures/${fixtureFileName}`, import.meta.url), "utf8");
 
-export async function fakeLocalApiServerAnswering(scriptedResponses: readonly Buffer[]): Promise<FakeLocalApiServer> {
-  const server = await FakeLocalApiServer.answering(scriptedResponses);
+/** A fake local API closed after the test, answering each request with the next of `scriptedResponses` after `answerDelayMs`. */
+export async function fakeLocalApiServerAnswering(scriptedResponses: readonly Buffer[], answerDelayMs = 0): Promise<FakeLocalApiServer> {
+  const server = await FakeLocalApiServer.answering(scriptedResponses, answerDelayMs);
   cleanUps.push(() => server.close());
   return server;
 }
