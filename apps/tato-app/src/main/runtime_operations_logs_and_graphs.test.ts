@@ -1,6 +1,6 @@
 import { afterEach, expect, test } from "vitest";
-import { controlOperationResponseOfTheRecordedToolResponse, httpResponse, FakeLocalApiServer } from "./fake_local_api_server.js";
-import { answerOf, cleanUpWhatTheTestStarted, controlOperationResponseOfTheResultText, failureOf, fakeLocalApiServerAnswering, headAndBodyOf, recordedResponseBody, cleanUps } from "./runtime_operations_test_support.js";
+import { controlOperationResponseOfTheRecordedToolResponse, httpResponse } from "./fake_local_api_server.js";
+import { answerOf, cleanUpWhatTheTestStarted, controlOperationResponseOfTheResultText, failureOf, fakeLocalApiServerAnswering, headAndBodyOf, recordedResponseBody } from "./runtime_operations_test_support.js";
 import { describeCompGraph, readProjectLogRecords } from "./runtime_operations.js";
 import { pinOfThePort, streamFactsOfThePort } from "@tatolab/tato-app-view-sdk/studio_readings";
 
@@ -93,8 +93,7 @@ test("a_graph_answer_the_contract_does_not_type_fails_as_not_the_contracts_answe
 });
 
 test("a_graph_answered_after_the_ordinary_request_timeout_is_still_read_as_a_big_scene_takes_a_busy_runtime_seconds", async () => {
-  const server = await FakeLocalApiServer.answering([controlOperationResponseOfTheRecordedToolResponse(await recordedResponseBody("local-api-graph-result-of-pins-linking-a-texture-output-to-a-texture-input.json"))], 300);
-  cleanUps.push(() => server.close());
+  const server = await fakeLocalApiServerAnswering([controlOperationResponseOfTheRecordedToolResponse(await recordedResponseBody("local-api-graph-result-of-pins-linking-a-texture-output-to-a-texture-input.json"))], 300);
 
   expect(answerOf(await server.run(describeCompGraph("pins-main-cbc98f"), 100)).nodes.length).toBeGreaterThan(0);
 });
