@@ -8,6 +8,7 @@ import type {
   NewProjectDefaults,
   DescribeNodeTypesToolResult,
   ListNodeTypesToolResult,
+  ReadNodeContentsToolResult,
   ListAudioCaptureDevicesToolResult,
   ListRecordingsToolResult,
   PerformanceRecordingChange,
@@ -115,6 +116,7 @@ export const TATOLAB_COMMAND_NAMES = [
   "quit_tatolab_app",
   "read_project_log_records",
   "describe_comp_graph",
+  "read_node_contents",
   "list_node_types",
   "list_audio_capture_devices",
   "list_video_capture_devices",
@@ -525,7 +527,10 @@ export type TatolabCommandSignatures = EveryCommandHasASignature<{
   quit_tatolab_app: { commandArguments: undefined; answer: null };
   /** `project` and `action` narrow the read, `null` for no narrowing; `after` is the `next_after` of the page before, `null` for the oldest record held; `until` a cursor the read stops at, `null` for none. */
   read_project_log_records: { commandArguments: { project_directory: string; after: string | null; until: string | null } & ProjectLogNarrowing; answer: ProjectLogRecordsPage };
+  /** Each node of the graph without the rows of what it holds, which `read_node_contents` reads; its `contents_held` names their revision. */
   describe_comp_graph: { commandArguments: { comp: string }; answer: CompGraph };
+  /** What the node `node` holds inside it, by its id in the graph of the open project `project_id`. */
+  read_node_contents: { commandArguments: { project_id: string; node: string }; answer: ReadNodeContentsToolResult };
   list_node_types: { commandArguments: { project_directory: string }; answer: ListNodeTypesToolResult };
   /** The machine's audio inputs and the monitors of its outputs, the runtime's `list_audio_capture_devices` answer as the contract types it; refused in the runtime's own words. */
   list_audio_capture_devices: { commandArguments: undefined; answer: ListAudioCaptureDevicesToolResult };

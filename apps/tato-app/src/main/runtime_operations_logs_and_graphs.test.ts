@@ -83,7 +83,7 @@ test("describing_a_comp_graph_calls_the_graph_tool_and_passes_on_the_answer_the_
   ]);
   const [, body] = headAndBodyOf(server.receivedRequests()[0]);
   expect(JSON.parse(body).method).toBe("graph");
-  expect(JSON.parse(body).params).toEqual({ comp: "test-pattern-halftone-lens-main-66e784" });
+  expect(JSON.parse(body).params).toEqual({ comp: "test-pattern-halftone-lens-main-66e784", without_contents: true });
 });
 
 test("a_graph_answer_the_contract_does_not_type_fails_as_not_the_contracts_answer", async () => {

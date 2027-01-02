@@ -10,6 +10,7 @@ import type {
   ListedComp,
   DescribeNodeTypesToolResult,
   ListNodeTypesToolResult,
+  ReadNodeContentsToolResult,
   ListAudioCaptureDevicesToolResult,
   ListVideoCaptureDevicesToolResult,
   ListColorSpacesToolResult,
@@ -121,9 +122,14 @@ export function readProjectLogRecords(
   );
 }
 
-/** The graph of the project `project`, running or saved, the runtime's `graph` answer passed on as the contract types it; an answer of every project's graph, which a call naming one never gets, fails as not the contract's. */
+/** The graph of the project `project`, running or saved, each node without the rows of what it holds, the runtime's `graph` answer passed on as the contract types it; an answer of every project's graph, which a call naming one never gets, fails as not the contract's. */
 export function describeCompGraph(compId: string): Effect.Effect<CompGraph, RuntimeControlFailure, RuntimeControl> {
-  return controlOperationReadWith("graph", { comp: compId }, (answered) => ("projects" in answered ? failedWith("every open project's graph answered for a call naming one comp") : succeeded(answered)));
+  return controlOperationReadWith("graph", { comp: compId, without_contents: true }, (answered) => ("projects" in answered ? failedWith("every open project's graph answered for a call naming one comp") : succeeded(answered)));
+}
+
+/** What the node `node` of the open project `projectId` holds inside it, such as the prims of a scene, the runtime's `read_node_contents` answer passed on as the contract types it. */
+export function readNodeContents(projectId: string, node: string): Effect.Effect<ReadNodeContentsToolResult, RuntimeControlFailure, RuntimeControl> {
+  return RuntimeControl.use((runtimeControl) => runtimeControl.call("read_node_contents", { project_id: projectId, node }));
 }
 
 /** The node types the project in `projectDirectory` offers, by source, the runtime's `list_node_types` answer passed on as the contract types it. */

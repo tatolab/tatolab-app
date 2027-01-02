@@ -21,6 +21,7 @@ import {
   listNodeTypes,
   loadTheProjectAsListed,
   readAProjectTick,
+  readNodeContents,
   readThePastHour,
   readProjectLogRecords,
   removeProject,
@@ -68,6 +69,9 @@ const FinishedPicturesArguments = Schema.Struct({ project_directory: Schema.Stri
 
 /** `read_a_project_tick`'s arguments: the project's folder and the tick. */
 const ReadAProjectTickArguments = Schema.Struct({ project_directory: Schema.String, tick: projectTickAskedSchema });
+
+/** `read_node_contents`' arguments: the project's id and the node's, as the graph names them. */
+const ReadNodeContentsArguments = Schema.Struct({ project_id: Schema.String, node: Schema.String });
 
 /** `read_the_past_hour`'s arguments: the project's folder, and the nodes and wires asked for. */
 const ReadThePastHourArguments = Schema.Struct({ project_directory: Schema.String, asked: pastHourAskedSchema });
@@ -133,6 +137,7 @@ function compProjectFolderCommand(
 type CompAndRuntimeProjectCommandName =
   | "read_project_log_records"
   | "describe_comp_graph"
+  | "read_node_contents"
   | "list_node_types"
   | "list_audio_capture_devices"
   | "list_video_capture_devices"
@@ -175,6 +180,7 @@ export function projectAndRuntimeProjectCommandHandlersOf(
     describe_comp_graph: windowCommand(studioRuntime, "describe_comp_graph", CompArguments, ({ comp: compId }, commandFromWindow) =>
       theNameTheRuntimeTakesForTheCompAWindowNames(compId, commandFromWindow).pipe(Effect.flatMap(describeCompGraph)),
     ),
+    read_node_contents: windowCommand(studioRuntime, "read_node_contents", ReadNodeContentsArguments, ({ project_id, node }) => readNodeContents(project_id, node)),
     list_node_types: windowCommand(studioRuntime, "list_node_types", ProjectDirectoryArguments, ({ project_directory }, commandFromWindow) =>
       projectFolderTheWindowMayAskTheRuntimeAbout(project_directory, commandFromWindow).pipe(Effect.flatMap(listNodeTypes)),
     ),

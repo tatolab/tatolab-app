@@ -33,6 +33,7 @@ export function createElectronTatolabBackend(tatolabElectronBridge: TatolabElect
     },
     onProjectLogRecordsWritten: (listener) => tatolabElectronBridge.onProjectLogRecordsWritten(listener),
     describeCompGraph: (compId) => invokeTatolabCommand("describe_comp_graph", { comp: compId }),
+    readNodeContents: (projectId, node) => invokeTatolabCommand("read_node_contents", { project_id: projectId, node }),
     followCompGraphChanges: async (compId) => {
       await invokeTatolabCommand("follow_comp_graph_changes", { comp: compId });
     },
