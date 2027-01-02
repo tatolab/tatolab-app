@@ -32,10 +32,12 @@ test("the graphics card's group is under every node's, wherever its row is in th
   expect(groups.map((group) => group.label)).toEqual(["Project", "Compositor", "Processor cores", "Process: runtime, every project", "Graphics card"]);
 });
 
-test("what the engine handled of a node's requests and its waits for locks are rows under the node", () => {
+test.each([
+  { kind: "requests_handled" as const, label: "Requests handled" },
+  { kind: "waits_for_locks" as const, label: "Waits for locks" },
+])("a row of $kind is drawn under its node as $label", ({ kind, label }) => {
   const recording = recordingMadeUp();
-  const rows = recording.rows.map((row) => (row.kind === "graphics_passes" ? { ...row, kind: "requests_handled" as const } : row.kind === "blocks" ? { ...row, kind: "waits_for_locks" as const } : row));
-  const labels = timelineRowsOf(stretchByLane({ ...recording, rows }), null, new Set()).map((row) => row.label);
-  const ofTheNode = labels.slice(labels.indexOf("Scene Render"), labels.indexOf("Processor cores"));
-  expect(ofTheNode).toEqual(expect.arrayContaining(["Requests handled", "Waits for locks"]));
+  const rows = recording.rows.map((row) => (row.kind === "blocks" ? { ...row, kind } : row));
+  const drawn = timelineRowsOf(stretchByLane({ ...recording, rows }), null, new Set());
+  expect(drawn.find((row) => row.label === label)).toMatchObject({ kind: "blocks", group: "Scene Render" });
 });
