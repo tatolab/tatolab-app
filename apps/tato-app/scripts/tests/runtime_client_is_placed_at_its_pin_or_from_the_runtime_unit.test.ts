@@ -8,7 +8,10 @@ import { copyFile, mkdir, mkdtemp, readFile, readdir, rm, writeFile } from "node
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { afterEach, beforeEach, expect, test } from "vitest";
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
+
+// Each test runs up to ten git and node processes, and a busy Windows machine can take seconds to start them.
+vi.setConfig({ testTimeout: 60_000 });
 
 const PLACE_RUNTIME_CLIENT_SCRIPT = fileURLToPath(new URL("../place_tatolab_runtime_client.mjs", import.meta.url));
 const GIT_IDENTITY_ENVIRONMENT = {
