@@ -46,6 +46,18 @@ test("a_project_action_answers_within_the_ordinary_request_timeout_or_reads_as_n
   });
 });
 
+test("a_project_opened_or_reloaded_from_scratch_waits_past_the_ordinary_request_timeout_as_the_runtime_copies_its_modules_before_it_answers", async () => {
+  const queuedLate = controlOperationResponseOfTheRecordedToolResponse(await recordedResponseBody("local-api-close-project-answer-for-the-open-project-lobby.json"));
+  const server = await FakeLocalApiServer.answering([queuedLate, queuedLate, queuedLate], 300);
+  cleanUps.push(() => server.close());
+  const lobby = "/tmp/tatolab-proof-projects/lobby";
+  const fromScratch = { removeUnrecordedImportFolders: false };
+
+  expect(answerOf(await server.run(openProject(lobby, fromScratch), 100))).toMatchObject({ action: "Rhrb4oumhnnzujbb137ivd7ah-5" });
+  expect(answerOf(await server.run(reloadProject(lobby, fromScratch), 100))).toMatchObject({ action: "Rhrb4oumhnnzujbb137ivd7ah-5" });
+  expect(failureOf(await server.run(openProject(lobby), 100))).toMatchObject({ _tag: "RuntimeTimedOut" });
+});
+
 test("a_project_action_answer_naming_no_action_is_refused_naming_it", () => {
   expect(failureOf(queuedProjectActionFromTheToolResult("close_project", JSON.parse('{"project_directory":"/tmp/tatolab-proof-projects/pattern"}')))).toBe(
     "the runtime's close_project result could not be read: missing field `action`",

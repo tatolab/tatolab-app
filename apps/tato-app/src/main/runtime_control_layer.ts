@@ -16,6 +16,7 @@ import {
   runtimeTimedOut,
   type ControlConnection,
   type ControlOperationMethodName,
+  type ControlOperationParams,
   type ControlOperationResult,
 } from "./tatolab_runtime_control_operation_call.js";
 
@@ -40,9 +41,10 @@ function callWithinItsTimeLimit<Method extends ControlOperationMethodName>(
   localApiSocketPath: string,
   defaultTimeLimitMs: number,
   method: Method,
+  params: ControlOperationParams<Method>,
   sendTheCall: (signal: AbortSignal) => Promise<ControlOperationResult<Method>>,
 ): Effect.Effect<ControlOperationResult<Method>, RuntimeControlFailure> {
-  return sentWithinTimeLimit(localApiSocketPath, method, controlOperationTimeLimitMs(method, defaultTimeLimitMs), sendTheCall);
+  return sentWithinTimeLimit(localApiSocketPath, method, controlOperationTimeLimitMs(method, params, defaultTimeLimitMs), sendTheCall);
 }
 
 /** A client connected over `/control/ws` with its `discover` answered within `timeLimitMs`, closed without waiting for the runtime as the scope closes. */
@@ -54,7 +56,7 @@ function clientConnectedOverAWebSocket(localApiSocketPath: string, timeLimitMs: 
 /** `connectedClient`, connected to the local API at `localApiSocketPath`, as a `ControlConnection` whose calls are given up after their limit or `defaultTimeLimitMs`. */
 function controlConnectionOver(connectedClient: ConnectedControlClient, localApiSocketPath: string, defaultTimeLimitMs: number): ControlConnection {
   return {
-    call: (method, params) => callWithinItsTimeLimit(localApiSocketPath, defaultTimeLimitMs, method, (signal) => connectedClient.call(method, params, { signal })),
+    call: (method, params) => callWithinItsTimeLimit(localApiSocketPath, defaultTimeLimitMs, method, params, (signal) => connectedClient.call(method, params, { signal })),
     notifications: (method) =>
       Stream.callback((pushed) =>
         Effect.acquireRelease(
@@ -77,6 +79,6 @@ export function runtimeControlLayer(localApiSocketPath: string, defaultTimeLimit
     get: (requestTarget) => getOverTheLocalApi(localApiSocketPath, requestTarget, defaultTimeLimitMs),
     discover: Effect.scoped(clientConnectedOverAWebSocket(localApiSocketPath, defaultTimeLimitMs).pipe(Effect.map((connectedClient) => connectedClient.discovered))),
     connect: clientConnectedOverAWebSocket(localApiSocketPath, defaultTimeLimitMs).pipe(Effect.map((connectedClient) => controlConnectionOver(connectedClient, localApiSocketPath, defaultTimeLimitMs))),
-    call: (method, params) => callWithinItsTimeLimit(localApiSocketPath, defaultTimeLimitMs, method, (signal) => controlClientOfOnePost(localApiSocketPath).call(method, params, { signal })),
+    call: (method, params) => callWithinItsTimeLimit(localApiSocketPath, defaultTimeLimitMs, method, params, (signal) => controlClientOfOnePost(localApiSocketPath).call(method, params, { signal })),
   });
 }
