@@ -9,7 +9,7 @@ import path from "node:path";
 import { promisify } from "node:util";
 import { ESLint } from "eslint";
 import stylelint from "stylelint";
-import { afterAll, describe, expect, test } from "vitest";
+import { afterAll, beforeAll, describe, expect, test } from "vitest";
 
 const TATO_APP_ROOT = path.join(import.meta.dirname, "../..");
 const MONOREPO_ROOT = path.join(import.meta.dirname, "../../../..");
@@ -142,6 +142,12 @@ const reportedCases: [string, string, string, string][] = [
   ["a library imported by the SDK's public entry", "view-sdk:src/index.ts", 'import { Schema } from "effect";\nexport const planted = Schema.String;\n', "tatolab_package/imports_no_library"],
   ["the runtime client's code imported by the readings", "view-sdk:src/studio_readings.ts", 'import { isControlContractValue } from "@tatolab/runtime-client/contract";\nexport const planted = isControlContractValue;\n', "tatolab_package/imports_no_library"],
 ];
+
+// Each package's first file loads its configs and their plugins, which takes past a test's five seconds on a busy
+// Windows runner, so no case waits for that.
+beforeAll(async () => {
+  for (const filePath of ["src/main/zz_planted.ts", "view-sdk:src/zz_planted.ts"]) await ruleIdsReportedFor(filePath, "export const planted = 1;\n");
+}, 60_000);
 
 test.each(reportedCases)("reports %s", async (_caseDescription, filePath, plantedSource, expectedRuleId) => {
   expect(await ruleIdsReportedFor(filePath, plantedSource)).toContain(expectedRuleId);
